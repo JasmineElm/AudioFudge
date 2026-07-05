@@ -1,4 +1,10 @@
 venv
 test_runs
 .ruff_cache
+.pytest_cache
+.mypy_cache
 __pycache__
+.agents/*
+AGENTS.md
+._*
+.DS_Store
