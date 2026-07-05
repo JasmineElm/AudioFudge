@@ -1,0 +1,82 @@
+CONFIG = {
+    "title": "Granular Delay (Bubbler)",
+    "description": "Granular delay line with randomized pitch, reversal, and density.",
+    "func": "bubbler",
+    "params": [
+        {
+            "name": "time",
+            "type": "float",
+            "default": 500.0,
+            "param_map": "time_ms",
+            "help": "Base delay time (ms)",
+        },
+        {
+            "name": "density",
+            "type": "float",
+            "default": 0.8,
+            "help": "Grain density (0 to 1)",
+        },
+        {
+            "name": "grain_size",
+            "type": "float",
+            "default": 0.2,
+            "help": "Grain size ratio (0 to 1)",
+        },
+        {
+            "name": "grain_size_var",
+            "type": "float",
+            "default": 0.0,
+            "help": "Grain size variation",
+        },
+        {
+            "name": "grain_start_var",
+            "type": "float",
+            "default": 0.0,
+            "help": "Grain start variation",
+        },
+        {
+            "name": "time_var",
+            "type": "float",
+            "default": 0.0,
+            "help": "Time variation",
+        },
+        {
+            "name": "reversal",
+            "type": "float",
+            "default": 0.0,
+            "help": "Reversal probability",
+        },
+        {
+            "name": "pitch_shift",
+            "type": "float",
+            "default": 0.0,
+            "help": "Pitch shift (semitones)",
+        },
+        {
+            "name": "pitch_var",
+            "type": "float",
+            "default": 0.0,
+            "help": "Pitch variation (semitones)",
+        },
+        {
+            "name": "feedback",
+            "type": "float",
+            "default": 0.0,
+            "param_map": "feedback_pct",
+            "help": "Feedback percentage",
+        },
+        {
+            "name": "filter_freq",
+            "type": "float",
+            "default": 20000.0,
+            "help": "Cutoff frequency (Hz)",
+        },
+        {
+            "name": "resonance",
+            "type": "float",
+            "default": 50.0,
+            "param_map": "resonance_pct",
+            "help": "Filter resonance percentage",
+        },
+    ],
+}

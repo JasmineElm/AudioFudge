@@ -1,0 +1,61 @@
+CONFIG = {
+    "title": "Phase Vocoder",
+    "description": "Time stretching and pitch shifting using overlap-add and additive synthesis.",
+    "func": "phase_vocoder",
+    "params": [
+        {
+            "name": "stretch",
+            "type": "envelope",
+            "default": 1.0,
+            "help": "Time stretch factor",
+        },
+        {
+            "name": "shift",
+            "type": "envelope",
+            "default": 0.0,
+            "help": "Pitch shift in semitones",
+        },
+        {
+            "name": "window_type",
+            "type": "choice",
+            "choices": [
+                "hamming",
+                "vonhann",
+                "kaiser",
+                "ramp",
+                "rectangle",
+                "sinc",
+                "triangle",
+            ],
+            "default": "hamming",
+            "help": "Window type",
+        },
+        {
+            "name": "fft_size",
+            "type": "choice",
+            "choices": ["512", "1024", "2048", "4096", "8192"],
+            "default": "1024",
+            "help": "FFT size",
+        },
+        {"name": "overlap", "type": "int", "default": 4, "help": "Overlap factor"},
+        {
+            "name": "phase_locking",
+            "type": "bool",
+            "default": False,
+            "help": "Enable phase locking",
+        },
+        {
+            "name": "gate_thresh",
+            "type": "envelope",
+            "default": -100.0,
+            "param_map": "gate_thresh_db",
+            "help": "Spectral gate threshold (dB)",
+        },
+        {
+            "name": "gate_ratio",
+            "type": "float",
+            "default": 0.0,
+            "help": "Spectral gate ratio",
+        },
+    ],
+}

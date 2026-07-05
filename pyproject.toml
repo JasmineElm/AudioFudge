@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=61.0.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "audiofudge-py"
+version = "0.1.0"
+description = "A Python CLI and TUI for SoundHack, Paulstretch, Mammut, CDP, SoX, Clouds, and Moog Ladder Filter DSP algorithms"
+readme = "README.md"
+requires-python = ">=3.8"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.20.0",
+    "scipy>=1.7.0",
+    "soundfile>=0.11.0",
+    "click>=8.0.0",
+    "textual>=0.40.0",
+    "Pillow>=9.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-mock>=3.10.0",
+    "pytest-asyncio>=0.21.0",
+    "pytest-xdist>=3.0.0",
+    "ruff>=0.1.0",
+    "mypy>=1.0.0",
+]
+
+[project.scripts]
+af = "audiofudge.cli:cli"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["audiofudge*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+
+[tool.mypy]
+ignore_missing_imports = true

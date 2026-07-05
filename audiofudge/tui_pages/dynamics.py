@@ -1,0 +1,65 @@
+CONFIG = {
+    "title": "Spectral Dynamics",
+    "description": "Spectral-domain Gate, Compressor, or Expander per frequency bin.",
+    "func": "dynamics",
+    "params": [
+        {
+            "name": "type",
+            "type": "choice",
+            "choices": ["gate", "expand", "compress"],
+            "default": "gate",
+            "param_map": "dyn_type",
+            "help": "Process type",
+        },
+        {
+            "name": "threshold",
+            "type": "float",
+            "default": -40.0,
+            "param_map": "threshold_db",
+            "help": "Threshold level (dB)",
+        },
+        {
+            "name": "factor",
+            "type": "float",
+            "default": 0.01,
+            "help": "Gate reduction factor or comp/expand ratio",
+        },
+        {
+            "name": "low_band",
+            "type": "int",
+            "default": 0,
+            "help": "Lower frequency bin boundary",
+        },
+        {
+            "name": "high_band",
+            "type": "str",
+            "default": "",
+            "help": "Upper frequency bin boundary (leave empty for max)",
+        },
+        {
+            "name": "average",
+            "type": "bool",
+            "default": False,
+            "help": "Enable 4-frame averaging",
+        },
+        {
+            "name": "group",
+            "type": "bool",
+            "default": False,
+            "help": "Average gain per 1/3 octave band",
+        },
+        {
+            "name": "relative",
+            "type": "bool",
+            "default": False,
+            "help": "Relative thresholding",
+        },
+        {
+            "name": "trigger_file",
+            "type": "file",
+            "default": "",
+            "param_map": "trigger_path",
+            "help": "Optional external trigger file",
+        },
+    ],
+}

@@ -1,0 +1,68 @@
+CONFIG = {
+    "title": "Spectral Mutation",
+    "description": "Morphs and mutates between source and target audio files.",
+    "func": "mutate",
+    "params": [
+        {
+            "name": "target_file",
+            "type": "file",
+            "default": "",
+            "param_map": "target_path",
+            "help": "Target audio file",
+        },
+        {
+            "name": "type",
+            "type": "choice",
+            "choices": [
+                "isim",
+                "lcm",
+                "iuim",
+                "usim",
+                "uuim",
+                "lcmiuim",
+                "lcmuuim",
+            ],
+            "default": "usim",
+            "param_map": "mutation_type",
+            "help": "Mutation type",
+        },
+        {
+            "name": "omega",
+            "type": "envelope",
+            "default": 0.5,
+            "help": "Morph index (0=src, 1=tgt)",
+        },
+        {
+            "name": "persistence",
+            "type": "float",
+            "default": 0.9,
+            "help": "Persistence index",
+        },
+        {
+            "name": "emphasis",
+            "type": "float",
+            "default": 0.0,
+            "help": "Delta emphasis (-1 to 1)",
+        },
+        {
+            "name": "absolute",
+            "type": "bool",
+            "default": False,
+            "help": "Absolute thresholding",
+        },
+        {
+            "name": "sav",
+            "type": "float",
+            "default": -40.0,
+            "param_map": "sav_db",
+            "help": "Source absolute threshold (dB)",
+        },
+        {
+            "name": "tav",
+            "type": "float",
+            "default": -40.0,
+            "param_map": "tav_db",
+            "help": "Target absolute threshold (dB)",
+        },
+    ],
+}

@@ -1,0 +1,46 @@
+CONFIG = {
+    "title": "Waveshaper",
+    "description": "Generalized clipping distortion with selectable shaping curves.",
+    "func": "waveshaper",
+    "params": [
+        {
+            "name": "mode",
+            "type": "choice",
+            "choices": [
+                "arctan",
+                "exp",
+                "tanh",
+                "cubic",
+                "hard",
+                "fastatan",
+                "foldback",
+                "softclip",
+                "rational",
+                "sine",
+                "kclip",
+                "gloubi",
+            ],
+            "default": "arctan",
+            "help": "Waveshaper function",
+        },
+        {
+            "name": "drive",
+            "type": "envelope",
+            "default": 1.0,
+            "help": "Input drive multiplier",
+        },
+        {
+            "name": "mix",
+            "type": "envelope",
+            "default": 1.0,
+            "help": "Dry/wet mix from 0 to 1",
+        },
+        {
+            "name": "makeup",
+            "type": "float",
+            "default": 0.0,
+            "param_map": "makeup_db",
+            "help": "Makeup gain in dB",
+        },
+    ],
+}
