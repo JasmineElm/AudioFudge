@@ -11,7 +11,7 @@ Every TUI effect is listed below with its original source family.
 - CDP (Composers Desktop Project): `cdp_distort`, `cdp_blur`, `cdp_formants`, `cdp_combine`, `cdp_texture`
 - HyperMammut (HM) family: `mammut`, `mammut_combsplit`, `mammut_split_real_imag`, `mammut_multiply`, `image2sound2image`
 - Moog Ladder Filters (MoogLadders by ddiakopoulos): `moog_ladder`
-- Classical Reverb Models (reverb-algorithms / FDN): `moorer_reverb`, `fdn_reverb`
+- Classical Reverb Models (reverb-algorithms / FDN): `moorer_reverb`, `fdn_reverb`, `freeverb`
 - Hayes Audio DSP Plugins (HayesPlugins): `tape_delay`, `compressor`, `multiband_distortion`, `waveshaper`
 - SoX family: `sox_lowpass`, `sox_highpass`, `sox_equalizer`, `sox_tremolo`, `sox_overdrive`, `sox_echo`, `sox_reverb`, `sox_flanger`, `sox_chorus`, `sox_phaser`, `sox_allpass`, `sox_bandpass`, `sox_bandreject`, `sox_bass`, `sox_treble`, `sox_biquad`, `sox_deemph`, `sox_riaa`, `sox_dcshift`, `sox_contrast`, `sox_hilbert`, `sox_echoes`, `sox_mcompand`, `sox_noiseprof`, `sox_noisered`, `sox_pad`, `sox_repeat`, `sox_fade`, `sox_silence`, `sox_trim`, `sox_oops`, `sox_speed`, `sox_sinc`
 

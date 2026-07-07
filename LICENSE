@@ -775,3 +775,10 @@ SOFTWARE.
 
 ---
 Some effects in this software are ported from python_audio_dsp (audio_dsp), which is originally licensed under the MIT License (or appropriate license of the original repository).
+
+--------------------------------------------------------------------------------
+Original License for Freeverb DSP Algorithm:
+
+The Freeverb algorithm was written by Jezar at Dreampoint, June 2000.
+http://www.dreampoint.co.uk
+This code is public domain.

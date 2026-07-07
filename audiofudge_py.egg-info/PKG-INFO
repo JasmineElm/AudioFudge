@@ -32,6 +32,7 @@ A modern, cross-platform Python CLI and TUI implementing classic and modern digi
 - Five circuit models of the **Moog Ladder Filter** (4-pole 24 dB/oct resonant LPF) from the [MoogLadders](https://github.com/ddiakopoulos/MoogLadders) reference collection (Krajeski/Stilson/MusicDSP/Improved: Unlicense; Huovilainen: LGPLv2.1 via CSound5).
 - **Mutable Instruments Clouds** Eurorack firmware DSP algorithms (Dattorro plate reverb, Beat Cutter, Diffuser, Corrugator).
 - Hayes Audio DSP plugins (**tape delay**, **compressor**, **multiband distortion**, **waveshaper**).
+- Jezar at Dreampoint's **Freeverb** algorithm (Schroeder/Moorer reverb model).
 - **Granular Synthesis** for time, pitch, and texture manipulation via micro-grains.
 
 It also includes **AutoFudge**, a random DSP wrapper script that chains multiple random DSP effects with dynamically generated envelopes.

@@ -247,3 +247,7 @@ from .cdp_morph import CONFIG as cdp_morph
 
 ALGORITHMS["cdp_filter"] = cdp_filter
 ALGORITHMS["cdp_morph"] = cdp_morph
+
+from .freeverb import CONFIG as freeverb_config
+
+ALGORITHMS["freeverb"] = freeverb_config

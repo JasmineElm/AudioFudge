@@ -105,6 +105,7 @@ CATEGORIES = [
         [
             "moorer_reverb",
             "fdn_reverb",
+            "freeverb",
             "sox_reverb",
             "clouds_reverb",
             "sitar_sympathetic_resonance",
@@ -458,7 +459,7 @@ class FileBrowserModal(ModalScreen[Path]):
         if os.path.isdir(path):
             set_last_dir(str(path))
         else:
-            set_last_dir(str(os.path.dirname(path)))
+            set_last_dir(os.path.dirname(path))
 
         if self.is_save:
             filename = self.query_one("#filename-input", Input).value.strip()

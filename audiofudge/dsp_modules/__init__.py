@@ -128,3 +128,4 @@ from .cdp_pvoc import cdp_pvoc
 from .cdp_strange import cdp_strange
 from .cdp_filter import cdp_filter
 from .cdp_morph import cdp_morph
+from .freeverb import freeverb
