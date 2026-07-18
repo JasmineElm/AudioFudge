@@ -496,18 +496,18 @@ def get_algo_documentation(algo_key: str) -> str:
 
         from pathlib import Path
 
-        doc_path = Path(__file__).resolve().parent.parent / "docs" / "tui.md"
+        doc_path = Path(__file__).resolve().parent.parent / "docs" / "functions.md"
         if not doc_path.exists():
             return f"Documentation file not found at {doc_path}."
 
         content = doc_path.read_text(encoding="utf-8")
 
-        # Look for a line starting with "## " and containing "(algo_key)"
-        # e.g., "## 1. Phase Vocoder (pvoc)"
+        # Look for a line starting with "### " and containing "(algo_key)"
+        # e.g., "### Phase Vocoder (`pvoc`)"
         lines = content.splitlines()
         start_idx = -1
         for idx, line in enumerate(lines):
-            if line.startswith("## ") and (
+            if line.startswith("### ") and (
                 f"({algo_key})" in line or f"(`{algo_key}`)" in line
             ):
                 start_idx = idx
@@ -516,10 +516,10 @@ def get_algo_documentation(algo_key: str) -> str:
         if start_idx == -1:
             return f"No specific documentation found for algorithm '{algo_key}'."
 
-        # Collect lines until the next line starting with "## "
+        # Collect lines until the next line starting with "### "
         doc_lines: list[str] = []
         for line in lines[start_idx:]:
-            if line.startswith("## ") and len(doc_lines) > 0:
+            if line.startswith("### ") and len(doc_lines) > 0:
                 break
             doc_lines.append(line)
 
