@@ -251,3 +251,48 @@ ALGORITHMS["cdp_morph"] = cdp_morph
 from .freeverb import CONFIG as freeverb_config
 
 ALGORITHMS["freeverb"] = freeverb_config
+
+from .cepstral import CONFIG as cepstral_config
+
+ALGORITHMS["cepstral"] = cepstral_config
+
+from .flip_freq import CONFIG as flip_freq_config
+
+ALGORITHMS["flip_freq"] = flip_freq_config
+
+from .log_freq import CONFIG as log_freq_config
+
+ALGORITHMS["log_freq"] = log_freq_config
+
+from .smear import CONFIG as smear_config
+ALGORITHMS["smear"] = smear_config
+
+from .tarnish import CONFIG as tarnish_config
+ALGORITHMS["tarnish"] = tarnish_config
+
+from .mindmachine import CONFIG as mindmachine_config
+ALGORITHMS["mindmachine"] = mindmachine_config
+
+from .extrapolate import CONFIG as extrapolate_config
+ALGORITHMS["extrapolate"] = extrapolate_config
+
+from .shrink import CONFIG as shrink_config
+ALGORITHMS["shrink"] = shrink_config
+
+from .percussion import CONFIG as percussion_config
+ALGORITHMS["percussion"] = percussion_config
+
+from .zoom import CONFIG as zoom_config
+ALGORITHMS["zoom"] = zoom_config
+
+from .contrast import CONFIG as contrast_config
+ALGORITHMS["contrast"] = contrast_config
+
+from .spectral_convolve import CONFIG as spectral_convolve_config
+ALGORITHMS["spectral_convolve"] = spectral_convolve_config
+
+from .spectral_envelope import CONFIG as spectral_envelope_config
+ALGORITHMS["spectral_envelope"] = spectral_envelope_config
+
+from .mono2stereo import CONFIG as mono2stereo_config
+ALGORITHMS["mono2stereo"] = mono2stereo_config

@@ -60,12 +60,7 @@ pip install -e ".[dev]"
 
 ## Terminal User Interface (TUI)
 
-If you run the `audiofudge` command with no arguments:
-```bash
-audiofudge
-```
-
-It will automatically launch **AudioFudge**, an interactive Terminal User Interface (TUI) built using Textual. From this dashboard, you can:
+If you run the `af` command with no arguments, it will automatically launch an interactive Terminal User Interface (TUI). From this dashboard, you can:
 - View all available DSP algorithms (100+) grouped by category in a sidebar.
 - Interactively configure parameters using custom checkboxes, dropdown menus, and text fields.
 - Browse the filesystem using a built-in modal file selector to pick input/output audio files.
@@ -75,7 +70,7 @@ It will automatically launch **AudioFudge**, an interactive Terminal User Interf
 
 ## Commands & Usage
 
-All commands share a common interface exposed under the `audiofudge` executable. If you want to use the automated commandline tool instead of the interactive TUI, specify a subcommand. You can run `audiofudge --help` or `audiofudge <command> --help` to inspect arguments. `audiofudge` is also aliased to `af`
+All commands share a common interface exposed under the `audiofudge` executable. If you want to use the automated commandline tool instead of the interactive TUI, specify a subcommand. You can run `af --help` or `af <command> --help` to inspect arguments. `audiofudge` is also aliased to `af`
 
-For a detailed description of each DSP function, command-line flags, and examples, please refer to [docs/functions.md](docs/functions.md).
+For a detailed description of each DSP function, including command-line flags, TUI parameters, and examples, please refer to [docs/functions.md](docs/functions.md).
 

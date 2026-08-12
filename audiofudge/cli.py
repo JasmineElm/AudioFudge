@@ -1841,23 +1841,6 @@ def reverse(input_path, output_path):
         sys.exit(1)
 
 
-@cli.command()
-@click.argument("input_path", type=click.Path(exists=True))
-@click.argument("output_path", type=click.Path())
-def mono2stereo(input_path, output_path):
-    """
-    Converts mono audio to stereo by replicating the track.
-    """
-    echo("Converting mono to stereo...")
-    echo(f"  Input: {input_path}")
-    echo(f"  Output: {output_path}")
-    try:
-        dsp.mono2stereo(input_path, output_path)
-        echo("Success!")
-    except Exception as e:
-        echo(f"Error during mono2stereo: {e}", err=True)
-        sys.exit(1)
-
 
 @cli.command(name="stereo2mono")
 @click.argument("input_path", type=click.Path(exists=True))
@@ -3674,6 +3657,31 @@ def cmd_melt_spectrum(in_path, out_path, slice_size):
     )
 
 
+@cli.command(name="mono2stereo")
+@click.argument("in_path", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option("--hi-depth", default=7.5, type=float, help="High freq stereo depth (dB)")
+@click.option("--lo-depth", default=3.0, type=float, help="Low freq stereo depth (dB)")
+@click.option("--bandwidth", default=92.0, type=float, help="Bandwidth control for alternating panning")
+@click.option("--phase-mod/--no-phase-mod", default=True, help="Enable LFO phase motion")
+@click.option("--phase-mod-freq", default=0.66, type=float, help="LFO frequency in Hz")
+@click.option("--gain", default=0.0, type=float, help="Total gain (dB)")
+def cmd_mono2stereo(in_path, out_path, hi_depth, lo_depth, bandwidth, phase_mod, phase_mod_freq, gain):
+    """Creates a synthetic, wide stereo image from a mono source."""
+    _run_dsp(
+        "mono2stereo",
+        dsp.mono2stereo,
+        in_path=in_path,
+        out_path=out_path,
+        hi_depth_db=hi_depth,
+        lo_depth_db=lo_depth,
+        bandwidth_hz=bandwidth,
+        phase_mod=phase_mod,
+        phase_mod_freq=phase_mod_freq,
+        gain_db=gain,
+    )
+
+
 @cli.command(name="negative-audio")
 @click.argument("in_path", type=click.Path(exists=True))
 @click.argument("out_path", type=click.Path())
@@ -3915,4 +3923,244 @@ def cmd_auto_tune(in_path, out_path, scale, depth):
         out_path=out_path,
         scale=scale,
         depth=depth,
+    )
+
+
+@cli.command(name="cepstral")
+@click.argument("in_path", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option("--action", default="formants", type=click.Choice(["formants", "pitch"]), help="Liftering action: formants (envelope) or pitch (fine-structure)")
+@click.option("--lifter-cutoff", default=50, type=int, help="Cutoff in quefrency bins")
+def cmd_cepstral(in_path, out_path, action, lifter_cutoff):
+    """Apply real cepstrum liftering for formants or pitch extraction."""
+    _run_dsp(
+        "cepstral",
+        dsp.cepstral_liftering,
+        in_path=in_path,
+        out_path=out_path,
+        action=action,
+        lifter_cutoff=lifter_cutoff,
+    )
+
+
+@cli.command(name="flip-freq")
+@click.argument("in_path", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option("--mid-freq", default=2000.0, type=float, help="Center frequency in Hz")
+@click.option("--shift-freq", default=0.0, type=float, help="Post-flip frequency shift in Hz")
+@click.option("--no-flip", is_flag=True, help="Disable spectral flipping (only apply shifting and scaling)")
+def cmd_flip_freq(in_path, out_path, mid_freq, shift_freq, no_flip):
+    """Flip and shift frequencies spectrally."""
+    _run_dsp(
+        "flip-freq",
+        dsp.flip_freq,
+        in_path=in_path,
+        out_path=out_path,
+        mid_freq=mid_freq,
+        shift_freq=shift_freq,
+        flip=not no_flip,
+    )
+
+
+@cli.command(name="log-freq")
+@click.argument("in_path", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option("--lo-freq", default=32.0, type=float, help="Lower frequency bound in Hz")
+@click.option("--hi-freq", default=18000.0, type=float, help="Upper frequency bound in Hz")
+@click.option("--rand-phase", is_flag=True, help="Randomize phase for a smeared texture")
+def cmd_log_freq(in_path, out_path, lo_freq, hi_freq, rand_phase):
+    """Map frequencies logarithmically."""
+    _run_dsp(
+        "log-freq",
+        dsp.log_freq,
+        in_path=in_path,
+        out_path=out_path,
+        lo_freq=lo_freq,
+        hi_freq=hi_freq,
+        rand_phase=rand_phase,
+    )
+
+
+@cli.command(name="smear")
+@click.argument("in_path", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option("--mode", type=click.Choice(["smear", "freeze"]), default="smear", help="Smear or freeze mode")
+@click.option("--decay-time", default=1.0, type=float, help="Decay time in seconds (for smear mode)")
+@click.option("--dry-apply", type=click.Choice(["none", "subtract", "threshold"]), default="none", help="Dry application mode")
+def cmd_smear(in_path, out_path, mode, decay_time, dry_apply):
+    """Apply spectral smearing or freezing."""
+    _run_dsp(
+        "smear",
+        dsp.smear,
+        in_path=in_path,
+        out_path=out_path,
+        mode=mode,
+        decay_time=decay_time,
+        dry_apply=dry_apply,
+    )
+
+
+@cli.command(name="tarnish")
+@click.argument("in_path", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option("--lo-freq", default=100.0, type=float, help="Lower frequency bound in Hz")
+@click.option("--hi-freq", default=3000.0, type=float, help="Upper frequency bound in Hz")
+@click.option("--mode", type=click.Choice(["overtones", "all"]), default="overtones", help="Isolate overtones or all harmonics")
+@click.option("--residual", is_flag=True, help="Return the removed parts instead")
+@click.option("--no-min-phase", is_flag=True, help="Disable minimum-phase reconstruction")
+def cmd_tarnish(in_path, out_path, lo_freq, hi_freq, mode, residual, no_min_phase):
+    """Isolate or remove harmonics dynamically."""
+    _run_dsp(
+        "tarnish",
+        dsp.tarnish,
+        in_path=in_path,
+        out_path=out_path,
+        lo_freq=lo_freq,
+        hi_freq=hi_freq,
+        mode=mode,
+        residual=residual,
+        min_phase=not no_min_phase,
+    )
+
+
+@cli.command(name="mindmachine")
+@click.argument("in_path1", type=click.Path(exists=True))
+@click.argument("in_path2", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option("--angle", default=25.0, type=float, help="Shift angle in percent (0-100)")
+def cmd_mindmachine(in_path1, in_path2, out_path, angle):
+    """Morph two audio signals together by interleaving their cepstra."""
+    click.echo(f"  Input 1: {in_path1}")
+    click.echo(f"  Input 2: {in_path2}")
+    
+    _run_dsp(
+        "mindmachine",
+        dsp.mindmachine,
+        in_path1=in_path1,
+        in_path2=in_path2,
+        out_path=out_path,
+        angle=angle,
+    )
+
+
+@cli.command(name="extrapolate")
+@click.argument("in_path", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option("--lo-freq", default=0.0, type=float, help="Lower bound of source band")
+@click.option("--hi-freq", default=440.0, type=float, help="Upper bound of source band")
+def cmd_extrapolate(in_path, out_path, lo_freq, hi_freq):
+    """Extrapolate high frequencies from lower frequencies using LPC."""
+    _run_dsp(
+        "extrapolate",
+        dsp.extrapolate,
+        in_path=in_path,
+        out_path=out_path,
+        lo_freq=lo_freq,
+        hi_freq=hi_freq,
+    )
+
+
+@cli.command(name="shrink")
+@click.argument("in_path", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option("--mode", type=click.Choice(["shrink", "expand"]), default="shrink", help="Scaling mode")
+@click.option("--factor", type=click.Choice(["2", "4", "8", "16"]), default="2", help="Scaling factor")
+def cmd_shrink(in_path, out_path, mode, factor):
+    """Scale the frequency spectrum (pitch shift without phase vocoder)."""
+    _run_dsp(
+        "shrink",
+        dsp.shrink,
+        in_path=in_path,
+        out_path=out_path,
+        mode=mode,
+        factor=int(factor),
+    )
+
+
+@cli.command(name="percussion")
+@click.argument("in_path", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option("--causal", default=2.0, type=float, help="Weight for positive quefrencies")
+@click.option("--anticausal", default=0.0, type=float, help="Weight for negative quefrencies")
+@click.option("--dc", default=1.0, type=float, help="Weight for DC quefrency")
+@click.option("--nyquist", default=1.0, type=float, help="Weight for Nyquist quefrency")
+def cmd_percussion(in_path, out_path, causal, anticausal, dc, nyquist):
+    """Generalized cepstrum lifter to manipulate phase (minimum-phase transformation)."""
+    _run_dsp(
+        "percussion",
+        dsp.percussion,
+        in_path=in_path,
+        out_path=out_path,
+        causal_weight=causal,
+        anticausal_weight=anticausal,
+        dc_weight=dc,
+        nyquist_weight=nyquist,
+    )
+
+
+@cli.command(name="zoom")
+@click.argument("in_path", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option("--factor", type=click.Choice(["2", "4", "8", "16"]), default="4", help="Zoom factor")
+@click.option("--target-freq", default=16000.0, type=float, help="Frequency to center the zoom on")
+def cmd_zoom(in_path, out_path, factor, target_freq):
+    """Spectral cropping and decimation (shifts pitch up and time compresses)."""
+    _run_dsp(
+        "zoom",
+        dsp.zoom,
+        in_path=in_path,
+        out_path=out_path,
+        factor=int(factor),
+        target_freq=target_freq,
+    )
+
+
+@cli.command(name="contrast")
+@click.argument("in_path", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option("--contrast-db", default=24.0, type=float, help="Strength of contrast exaggeration (dB)")
+@click.option("--max-boost", default=36.0, type=float, help="Maximum allowed gain boost (dB)")
+def cmd_contrast(in_path, out_path, contrast_db, max_boost):
+    """Exaggerates the differences between spectral peaks and valleys."""
+    _run_dsp(
+        "contrast",
+        dsp.contrast,
+        in_path=in_path,
+        out_path=out_path,
+        contrast_db=contrast_db,
+        max_boost_db=max_boost,
+    )
+
+
+@cli.command(name="spectral-convolve")
+@click.argument("in_path", type=click.Path(exists=True))
+@click.argument("modulator_path", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option("--mode", type=click.Choice(["circular", "expand", "multiply"]), default="circular", help="Convolution mode")
+def cmd_spectral_convolve(in_path, modulator_path, out_path, mode):
+    """Performs convolution along the frequency axis of the STFT."""
+    _run_dsp(
+        "spectral_convolve",
+        dsp.spectral_convolve,
+        in_path=in_path,
+        out_path=out_path,
+        modulator_path=modulator_path,
+        mode=mode,
+    )
+
+
+@cli.command(name="spectral-envelope")
+@click.argument("in_path", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option("--gain", default=0.0, type=float, help="Gain adjustment (dB)")
+@click.option("--invert", is_flag=True, help="Invert the extracted envelope")
+def cmd_spectral_envelope(in_path, out_path, gain, invert):
+    """Extracts the spectral envelope (formants)."""
+    _run_dsp(
+        "spectral_envelope",
+        dsp.spectral_envelope,
+        in_path=in_path,
+        out_path=out_path,
+        gain_db=gain,
+        invert=invert,
     )

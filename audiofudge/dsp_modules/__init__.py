@@ -129,3 +129,16 @@ from .cdp_strange import cdp_strange
 from .cdp_filter import cdp_filter
 from .cdp_morph import cdp_morph
 from .freeverb import freeverb
+from .cepstral import cepstral_liftering
+from .flip_freq import flip_freq
+from .log_freq import log_freq
+from .smear import smear
+from .tarnish import tarnish
+from .mindmachine import mindmachine
+from .extrapolate import extrapolate
+from .shrink import shrink
+from .percussion import percussion
+from .zoom import zoom
+from .contrast import contrast
+from .spectral_convolve import spectral_convolve
+from .spectral_envelope import spectral_envelope

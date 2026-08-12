@@ -36,9 +36,15 @@ def istft(stft_matrix, hop_length=None, win_length=None, window="hann", length=N
     return y
 
 
+import math
+
 def resample(y, orig_sr, target_sr):
-    num_samples = int(len(y) * target_sr / orig_sr)
-    return scipy.signal.resample(y, num_samples)
+    # Use polyphase filtering for resampling, which is much faster and avoids
+    # the severe ringing artifacts caused by FFT-based scipy.signal.resample.
+    gcd = math.gcd(int(orig_sr), int(target_sr))
+    up = int(target_sr) // gcd
+    down = int(orig_sr) // gcd
+    return scipy.signal.resample_poly(y, up, down)
 
 
 def librosa_mock_frame(y, frame_length, hop_length):

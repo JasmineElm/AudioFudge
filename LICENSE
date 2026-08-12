@@ -44,6 +44,10 @@ Below is a list of the components, their copyright holders, and their original l
 10. Hayes Audio DSP Plugins (HayesPlugins)
     Copyright (c) 2023 Emmet Hayes
     Original License: MIT License (included at the end of this file)
+
+11. FScape DSP Algorithms
+    Copyright (c) 2001-2021 Hanns Holger Rutz
+    Original License: GNU General Public License (GPL) version 3.0 or later
 --------------------------------------------------------------------------------
 
                     GNU GENERAL PUBLIC LICENSE

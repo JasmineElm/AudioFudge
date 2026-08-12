@@ -480,6 +480,287 @@ Options:
 ```bash
 Usage: af decimate [OPTIONS] INPUT_PATH OUTPUT_PATH
 ```
+
+### Time Slice (`time-slice`)
+
+* **Command-line flags:**
+
+```text
+Options:
+  -s, --slice-length INTEGER  Length of each slice in milliseconds
+  -t, --threshold FLOAT       Silence threshold in dB (-100 to 0)
+  --help                      Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+Usage: af time-slice [OPTIONS] INPUT_PATH OUTPUT_PATH
+```
+
+### Cepstral (`cepstral`)
+
+Apply real cepstrum liftering for formants or pitch extraction.
+
+* **Command-line flags:**
+
+```text
+Options:
+  --action [formants|pitch]  Liftering action: formants (envelope) or pitch (fine-structure)
+  --lifter-cutoff INTEGER    Cutoff in quefrency bins
+  --help                     Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+Usage: af cepstral [OPTIONS] INPUT_PATH OUTPUT_PATH
+```
+
+### FlipFreq (`flip-freq`)
+
+Flip and shift frequencies spectrally.
+
+* **Command-line flags:**
+
+```text
+Options:
+  --mid-freq FLOAT      Center frequency in Hz
+  --shift-freq FLOAT    Post-flip frequency shift in Hz
+  --no-flip             Disable spectral flipping (only apply shifting and scaling)
+  --help                Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+Usage: af flip-freq [OPTIONS] INPUT_PATH OUTPUT_PATH
+```
+
+### LogFreq (`log-freq`)
+
+Map frequencies logarithmically.
+
+* **Command-line flags:**
+
+```text
+Options:
+  --lo-freq FLOAT       Lower frequency bound in Hz
+  --hi-freq FLOAT       Upper frequency bound in Hz
+  --rand-phase          Randomize phase for a smeared texture
+  --help                Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+Usage: af log-freq [OPTIONS] INPUT_PATH OUTPUT_PATH
+```
+
+### Smear (`smear`)
+
+Apply spectral smearing or freezing.
+
+* **Command-line flags:**
+
+```text
+Options:
+  --mode [smear|freeze]      Smear or freeze mode
+  --decay-time FLOAT         Decay time in seconds (for smear mode)
+  --dry-apply [none|subtract|threshold] Dry application mode
+  --help                     Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+Usage: af smear [OPTIONS] INPUT_PATH OUTPUT_PATH
+```
+
+### Tarnish (`tarnish`)
+
+Isolate or remove harmonics dynamically.
+
+* **Command-line flags:**
+
+```text
+Options:
+  --lo-freq FLOAT            Lower frequency bound in Hz
+  --hi-freq FLOAT            Upper frequency bound in Hz
+  --mode [overtones|all]     Isolate overtones or all harmonics
+  --residual                 Return the removed parts instead
+  --no-min-phase             Disable minimum-phase reconstruction
+  --help                     Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+Usage: af tarnish [OPTIONS] INPUT_PATH OUTPUT_PATH
+```
+
+### Mindmachine (`mindmachine`)
+
+Morph two audio signals together by interleaving their cepstra.
+
+* **Command-line flags:**
+
+```text
+Options:
+  --angle FLOAT              Shift angle in percent (0-100)
+  --help                     Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+Usage: af mindmachine [OPTIONS] IN_PATH1 IN_PATH2 OUTPUT_PATH
+```
+
+### Extrapolate (`extrapolate`)
+
+Extrapolate high frequencies from lower frequencies using LPC.
+
+* **Command-line flags:**
+
+```text
+Options:
+  --lo-freq FLOAT            Lower bound of source band
+  --hi-freq FLOAT            Upper bound of source band
+  --help                     Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+Usage: af extrapolate [OPTIONS] INPUT_PATH OUTPUT_PATH
+```
+
+### Shrink (`shrink`)
+
+Scale the frequency spectrum (pitch shift without phase vocoder).
+
+* **Command-line flags:**
+
+```text
+Options:
+  --mode [shrink|expand]     Scaling mode
+  --factor [2|4|8|16]        Scaling factor
+  --help                     Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+Usage: af shrink [OPTIONS] INPUT_PATH OUTPUT_PATH
+```
+
+### Percussion (`percussion`)
+
+Generalized cepstrum lifter to manipulate phase (e.g. minimum-phase transformation).
+
+* **Command-line flags:**
+
+```text
+Options:
+  --causal FLOAT             Weight for positive quefrencies
+  --anticausal FLOAT         Weight for negative quefrencies
+  --dc FLOAT                 Weight for DC quefrency
+  --nyquist FLOAT            Weight for Nyquist quefrency
+  --help                     Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+Usage: af percussion [OPTIONS] INPUT_PATH OUTPUT_PATH
+```
+
+### Zoom (`zoom`)
+
+Spectral cropping and decimation (shifts pitch up and time compresses).
+
+* **Command-line flags:**
+
+```text
+Options:
+  --factor [2|4|8|16]        Zoom factor
+  --target-freq FLOAT        Frequency to center the zoom on
+  --help                     Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+Usage: af zoom [OPTIONS] INPUT_PATH OUTPUT_PATH
+```
+
+### Contrast (`contrast`)
+
+Exaggerates the differences between spectral peaks and valleys.
+
+* **Command-line flags:**
+
+```text
+Options:
+  --contrast-db FLOAT        Strength of contrast exaggeration (dB)
+  --max-boost FLOAT          Maximum allowed gain boost (dB)
+  --help                     Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+Usage: af contrast [OPTIONS] INPUT_PATH OUTPUT_PATH
+```
+
+### Spectral Convolve (`spectral-convolve`)
+
+Performs convolution along the frequency axis of the STFT.
+
+* **Command-line flags:**
+
+```text
+Options:
+  --mode [circular|expand|multiply]  Convolution mode
+  --help                             Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+Usage: af spectral-convolve [OPTIONS] INPUT_PATH MODULATOR_PATH OUTPUT_PATH
+```
+
+### Spectral Envelope (`spectral-envelope`)
+
+Extracts the spectral envelope (formants) by low-pass filtering the complex cepstrum.
+
+* **Command-line flags:**
+
+```text
+Options:
+  --gain FLOAT               Gain adjustment (dB)
+  --invert                   Invert the extracted envelope
+  --help                     Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+Usage: af spectral-envelope [OPTIONS] INPUT_PATH OUTPUT_PATH
+```
+
+
+
+
+
+
+
+
+
+
+
 ### Dynamics Compander (`compand`)
 
 Dynamics Compander (time-domain compressor/expander/gate).
@@ -813,15 +1094,21 @@ Options:
 ```bash
 Usage: af delay [OPTIONS] INPUT_PATH OUTPUT_PATH
 ```
-### Mono2Stereo (`mono2stereo`)
+### Mono to Stereo (`mono2stereo`)
 
-Converts mono audio to stereo by replicating the track.
+Creates a synthetic, wide stereo image from a mono source by modulating amplitude differentially across frequency bands (pseudo-stereo synthesis).
 
 * **Command-line flags:**
 
 ```text
 Options:
-  --help  Show this message and exit.
+  --hi-depth FLOAT           High freq stereo depth (dB)
+  --lo-depth FLOAT           Low freq stereo depth (dB)
+  --bandwidth FLOAT          Bandwidth control for alternating panning
+  --phase-mod / --no-phase-mod Enable LFO phase motion
+  --phase-mod-freq FLOAT     LFO frequency in Hz
+  --gain FLOAT               Total gain (dB)
+  --help                     Show this message and exit.
 ```
 
 * **Example usage:**

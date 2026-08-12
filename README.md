@@ -11,6 +11,7 @@ A modern, cross-platform Python CLI and TUI implementing classic and modern digi
 - Hayes Audio DSP plugins (**tape delay**, **compressor**, **multiband distortion**, **waveshaper**).
 - Jezar at Dreampoint's **Freeverb** algorithm (Schroeder/Moorer reverb model).
 - **Granular Synthesis** for time, pitch, and texture manipulation via micro-grains.
+- FScape's spectral manipulation tools (zoom, contrast, spectralconvolve, spectralenvelope)
 
 It also includes **AutoFudge**, a random DSP wrapper script that chains multiple random DSP effects with dynamically generated envelopes.
 
