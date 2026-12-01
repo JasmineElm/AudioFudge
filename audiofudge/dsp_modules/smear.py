@@ -39,8 +39,7 @@ def smear(
     window_size = int(window_size)
     hop_size = int(hop_size)
 
-    if len(data) < window_size:
-        window_size = len(data)
+    window_size = min(window_size, len(data))
 
     noverlap = window_size - hop_size
     if noverlap >= window_size:
@@ -55,7 +54,7 @@ def smear(
             decay_factor = 0.0
         else:
             decay_factor = 0.001 ** (time_per_frame / decay_time)
-            
+
         b = np.array([1.0])
         a = np.array([1.0, -decay_factor])
     elif mode != "freeze":
@@ -63,14 +62,14 @@ def smear(
 
     def process_channel(chan_data: np.ndarray) -> np.ndarray:
         # STFT
-        freqs, times, Zxx = signal.stft(
+        _freqs, _times, Zxx = signal.stft(
             chan_data, fs=sample_rate, nperseg=window_size, noverlap=noverlap
         )
-        
+
         if mode == "smear":
             # Apply IIR filter along the time axis
             Zxx_smeared = signal.lfilter(b, a, Zxx, axis=1)
-        else: # freeze
+        else:  # freeze
             # Cumulative average over time
             divisor = np.arange(1, Zxx.shape[1] + 1)
             Zxx_smeared = np.cumsum(Zxx, axis=1) / divisor
@@ -91,7 +90,7 @@ def smear(
         _, output = signal.istft(
             Zxx_out, fs=sample_rate, nperseg=window_size, noverlap=noverlap
         )
-        
+
         return output[: len(chan_data)]
 
     # Process all channels
@@ -110,7 +109,7 @@ def smear(
     # Write WAV
     if len(processed.shape) == 1:
         processed = processed.reshape(-1, 1)
-        
+
     write_audio(out_path, processed, sample_rate)
 
 

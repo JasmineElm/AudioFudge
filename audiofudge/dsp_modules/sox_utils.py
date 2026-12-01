@@ -1,5 +1,7 @@
 """DSP module for Sox Utils."""
 
+from pathlib import Path
+
 import numpy as np
 import scipy.signal
 
@@ -33,12 +35,11 @@ def _apply_biquad_block_rate(data, sr, get_coefs_fn, param_env):
 
 
 def _make_firfit_filter(knots_param, num_taps, rate):
-    import os
-
     knots = []
     if isinstance(knots_param, str):
-        if os.path.exists(knots_param):
-            with open(knots_param, "r") as f:
+        knots_path = Path(knots_param)
+        if knots_path.exists():
+            with knots_path.open() as f:
                 for line in f:
                     line = line.strip()
                     if not line or line.startswith("#"):
@@ -63,9 +64,9 @@ def _make_firfit_filter(knots_param, num_taps, rate):
     num_knots = len(knots)
     fs = np.zeros(num_knots)
     gains = np.zeros(num_knots)
-    for i, (f, g) in enumerate(knots):
-        fs[i] = np.log(max(f, 1.0))
-        gains[i] = g
+    for i, (freq, gain) in enumerate(knots):
+        fs[i] = np.log(max(freq, 1.0))
+        gains[i] = gain
 
     from scipy.interpolate import CubicSpline
 

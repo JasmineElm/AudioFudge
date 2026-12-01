@@ -1,7 +1,7 @@
 """DSP module for Moorer Reverb."""
 
 import numpy as np
-import scipy.signal as signal
+from scipy import signal
 
 from .io import read_audio, write_audio
 from .utils import normalize_audio
@@ -34,21 +34,21 @@ def moorer_reverb(
     delays_r = [2205, 2469, 2690, 2998, 3175, 3439]
     if sr != 44100:
         scale_factor = sr / 44100.0
-        delays_r = [int(round(d * scale_factor)) for d in delays_r]
+        delays_r = [round(d * scale_factor) for d in delays_r]
 
     delays_l = [d + stereospread for d in delays_r]
 
     delays_early = [877, 1561, 1715, 1825, 3082, 3510]
     if sr != 44100:
         scale_factor = sr / 44100.0
-        delays_early = [int(round(d * scale_factor)) for d in delays_early]
+        delays_early = [round(d * scale_factor) for d in delays_early]
     gains_early = [1.02, 0.818, 0.635, 0.719, 0.267, 0.242]
 
     g1_base = [0.41, 0.43, 0.45, 0.47, 0.48, 0.50]
     g1_list = [min(0.99, g * damp * 2.0) for g in g1_base]
 
-    rev_to_er_delay = int(round(1800 * (sr / 44100.0)))
-    allpass_delay = int(round(286 * (sr / 44100.0)))
+    rev_to_er_delay = round(1800 * (sr / 44100.0))
+    allpass_delay = round(286 * (sr / 44100.0))
     allpass_g = 0.7
 
     out_data = np.zeros((nsamples, nchans), dtype=np.float64)

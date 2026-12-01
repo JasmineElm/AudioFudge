@@ -1,7 +1,7 @@
 """DSP module for Paulstretch."""
 
 import numpy as np
-import scipy.fft as fft
+from scipy import fft
 
 from .io import read_audio
 
@@ -31,8 +31,7 @@ def paulstretch(in_path, out_path, stretch=8.0, window_size_seconds=0.25):
 
     # Calculate window size in samples
     window_size = int(window_size_seconds * sr)
-    if window_size < 16:
-        window_size = 16
+    window_size = max(window_size, 16)
     window_size = optimize_windowsize(window_size)
     window_size = (window_size // 2) * 2
     half_window_size = window_size // 2
@@ -40,8 +39,7 @@ def paulstretch(in_path, out_path, stretch=8.0, window_size_seconds=0.25):
     # Apply ramp fade out on input to avoid click at the very end
     nsamples = len(data)
     end_size = int(sr * 0.05)
-    if end_size < 16:
-        end_size = 16
+    end_size = max(end_size, 16)
     fade_out = np.linspace(1.0, 0.0, end_size, dtype=np.float32)[:, np.newaxis]
 
     # Make a copy if not writeable to avoid issues

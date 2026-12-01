@@ -44,7 +44,7 @@ def cdp_filter(
         mag = np.abs(S)
         phase = np.angle(S)
 
-        num_bins, num_frames = mag.shape
+        _num_bins, num_frames = mag.shape
 
         # Create sweeping center frequencies
         center_freqs = np.linspace(start_hz, end_hz, num_frames)

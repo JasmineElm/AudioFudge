@@ -1,5 +1,7 @@
 """DSP module for Sox Noiseprof."""
 
+from pathlib import Path
+
 import numpy as np
 import scipy.signal
 
@@ -17,9 +19,9 @@ def sox_noiseprof(in_path, profile_path):
     nperseg = 1024
     profile_data = {"sr": sr, "nchans": nchans, "nperseg": nperseg, "spectra": []}
     for ch in range(nchans):
-        freqs, t, Zxx = scipy.signal.stft(data[:, ch], fs=sr, nperseg=nperseg)
+        _freqs, _t, Zxx = scipy.signal.stft(data[:, ch], fs=sr, nperseg=nperseg)
         mean_mag = np.mean(np.abs(Zxx), axis=1).tolist()
         profile_data["spectra"].append(mean_mag)
 
-    with open(profile_path, "w") as f:
+    with Path(profile_path).open("w") as f:
         json.dump(profile_data, f)

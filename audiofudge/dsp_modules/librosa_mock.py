@@ -9,7 +9,7 @@ def stft(y, n_fft=2048, hop_length=None, win_length=None, window="hann"):
         hop_length = n_fft // 4
     if win_length is None:
         win_length = n_fft
-    f, t, Zxx = scipy.signal.stft(
+    _f, _t, Zxx = scipy.signal.stft(
         y,
         nperseg=win_length,
         noverlap=win_length - hop_length,
@@ -25,7 +25,7 @@ def istft(stft_matrix, hop_length=None, win_length=None, window="hann", length=N
         hop_length = n_fft // 4
     if win_length is None:
         win_length = n_fft
-    t, y = scipy.signal.istft(
+    _t, y = scipy.signal.istft(
         stft_matrix, nperseg=win_length, noverlap=win_length - hop_length, window=window
     )
     if length is not None:
@@ -37,6 +37,7 @@ def istft(stft_matrix, hop_length=None, win_length=None, window="hann", length=N
 
 
 import math
+
 
 def resample(y, orig_sr, target_sr):
     # Use polyphase filtering for resampling, which is much faster and avoids

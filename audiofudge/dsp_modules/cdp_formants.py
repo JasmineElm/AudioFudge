@@ -1,7 +1,7 @@
 """DSP module for Cdp Formants."""
 
 import numpy as np
-import scipy.fft as fft
+from scipy import fft
 
 from .envelopes import parse_envelope
 from .io import read_audio, write_audio

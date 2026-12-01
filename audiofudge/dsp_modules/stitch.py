@@ -1,9 +1,11 @@
 """DSP module for Stitch."""
 
-import os
+from pathlib import Path
+
 import numpy as np
 import scipy.signal
 import soundfile as sf
+
 from .io import read_audio
 
 
@@ -118,7 +120,7 @@ def stitch(
     out_subtype = {8: "PCM_U8", 16: "PCM_16", 24: "PCM_24", 32: "FLOAT"}.get(
         final_bd, "FLOAT"
     )
-    ext = os.path.splitext(out_path)[1].lower()
+    ext = Path(out_path).suffix.lower()
     sf.write(
         out_path,
         stitched_data,

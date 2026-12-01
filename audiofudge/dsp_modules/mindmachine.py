@@ -43,7 +43,7 @@ def mindmachine(
     # Ensure matching channels
     channels1 = 1 if len(data1.shape) == 1 else data1.shape[1]
     channels2 = 1 if len(data2.shape) == 1 else data2.shape[1]
-    
+
     max_channels = max(channels1, channels2)
     if channels1 == 1 and max_channels > 1:
         data1 = np.tile(data1.reshape(-1, 1), (1, max_channels))
@@ -53,8 +53,7 @@ def mindmachine(
     window_size = int(window_size)
     hop_size = int(hop_size)
 
-    if min_len < window_size:
-        window_size = min_len
+    window_size = min(window_size, min_len)
 
     noverlap = window_size - hop_size
     if noverlap >= window_size:
@@ -70,58 +69,58 @@ def mindmachine(
         _, _, Zxx2 = signal.stft(
             chan_data2, fs=sr2, nperseg=window_size, noverlap=noverlap
         )
-        
+
         n_freqs = Zxx1.shape[0]
         n_fft = (n_freqs - 1) * 2
-        
+
         # Calculate complex log spectrum for input 1
         log_mag1 = np.log(np.maximum(np.abs(Zxx1), 1e-24))
         phase1 = np.angle(Zxx1)
-        
+
         # Calculate complex log spectrum for input 2
         log_mag2 = np.log(np.maximum(np.abs(Zxx2), 1e-24))
         phase2 = np.angle(Zxx2)
-        
+
         # Construct full symmetric spectrum
         full_log_mag1 = np.concatenate([log_mag1, log_mag1[-2:0:-1, :]], axis=0)
         full_phase1 = np.concatenate([phase1, -phase1[-2:0:-1, :]], axis=0)
         full_complex1 = full_log_mag1 + 1j * full_phase1
-        
+
         full_log_mag2 = np.concatenate([log_mag2, log_mag2[-2:0:-1, :]], axis=0)
         full_phase2 = np.concatenate([phase2, -phase2[-2:0:-1, :]], axis=0)
         full_complex2 = full_log_mag2 + 1j * full_phase2
-        
+
         # Inverse FFT to get real cepstrum
         ceps1 = np.fft.ifft(full_complex1, axis=0).real
         ceps2 = np.fft.ifft(full_complex2, axis=0).real
-        
+
         # Squared cosine window
         window = np.cos(np.arange(n_fft) * np.pi / n_fft) ** 2
-        
+
         # Calculate shifts
         phase0 = int(angle / 100.0 * n_fft + 0.5) % n_fft
         phase1_shift = (phase0 + n_freqs - 1) % n_fft
-        
+
         win1 = np.roll(window, phase0)[:, None]
         win2 = np.roll(window, phase1_shift)[:, None]
-        
+
         # Mix cepstra
         ceps_mixed = ceps1 * win1 + ceps2 * win2
-        
+
         # Forward FFT back to complex log spectrum
         mixed_complex = np.fft.fft(ceps_mixed, axis=0)
-        
+
         # Reconstruct complex spectrum
         Mag = np.exp(mixed_complex.real)
         Phase = mixed_complex.imag
-        
+
         Zxx_out = Mag[:n_freqs, :] * np.exp(1j * Phase[:n_freqs, :])
-        
+
         # Inverse STFT
         _, output = signal.istft(
             Zxx_out, fs=sr1, nperseg=window_size, noverlap=noverlap
         )
-        
+
         return output[:min_len]
 
     if max_channels > 1:
@@ -138,7 +137,7 @@ def mindmachine(
 
     if len(processed.shape) == 1:
         processed = processed.reshape(-1, 1)
-        
+
     write_audio(out_path, processed, sr1)
 
 

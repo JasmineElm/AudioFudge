@@ -2553,3 +2553,114 @@ Options:
 ```bash
 Usage: af waveshaper [OPTIONS] INPUT_PATH OUTPUT_PATH
 ```
+
+### Audio Analysis (`analyze`)
+
+Analyzes an audio file for duration, sample rate, channels, dual-mono status, peak/RMS dBFS, estimated BPM (spectral-flux periodicity), and musical key (Krumhansl-Schmuckler chroma profile).
+
+* **Command-line flags:**
+
+```text
+Options:
+  --json  Emit analysis results as JSON.
+  --help  Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+af analyze input.wav
+```
+
+### Hybrid Musical Sample Extraction (`extract`)
+
+Identifies and extracts musical loops (periodic beat-aligned), timbral novelty cuts, or steady-state pads using hybrid `numpy`/`scipy` DSP, snaps boundaries to zero-crossings, applies click-free edge fades, and embeds WAV ID3v2.4 metadata and RIFF `smpl` loop chunks.
+
+* **Command-line flags:**
+
+```text
+Options:
+  --multi-sample                  Extract multiple candidate slices from longer recordings.
+  --min-samples INTEGER           Minimum samples to extract.
+  --max-samples INTEGER           Maximum samples to extract.
+  --min-duration FLOAT            Minimum sample duration (seconds).
+  --max-duration FLOAT            Maximum sample duration (seconds).
+  --fade-ms FLOAT                 Loop-edge fade length in milliseconds.
+  --loop-fade / --no-loop-fade    Apply click-free edge fades to extracted samples.
+  --trim-silence / --no-trim-silence
+                                  Trim leading/trailing silence on short passthrough files.
+  --tag / --no-tag                Embed ID3v2.4 metadata (BPM, key, provenance) in WAV outputs.
+  --smpl / --no-smpl              Embed RIFF 'smpl' forward loop chunk in WAV outputs.
+  --help                          Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+af extract input.wav output.wav
+```
+
+### WAV Metadata & Loop Tagging (`tag`)
+
+Embeds ID3v2.4 `id3 ` RIFF metadata tags (album, date, original quality, source, original file, BPM, key, and optional DSP provenance chain) and a RIFF `smpl` forward loop chunk into a `.wav` file without re-encoding.
+
+* **Command-line flags:**
+
+```text
+Options:
+  --album TEXT                    Album tag (defaults to parent dir).
+  --source TEXT                   Media source label (e.g. file, minidisc, CD).
+  --bpm FLOAT                     Explicit BPM tag (overrides auto-detect).
+  --key TEXT                      Explicit musical key tag (e.g. Am, C).
+  --dsp-chain TEXT                Optional DSP provenance string.
+  --auto-analyze / --no-auto-analyze
+                                  Auto-detect BPM and key when not provided.
+  --smpl / --no-smpl              Embed RIFF 'smpl' forward loop chunk in WAV output.
+  --help                          Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+af tag input.wav output.wav --bpm 120 --key Am
+```
+
+### Batch Processing (`batch`)
+
+Discovers audio files in a file or directory (optionally recursively), optionally extracts musical sample candidates first, and applies either a predefined DSP chain (`--chain`) or random DSP effects per candidate (`--random`) in parallel with configurable output naming and WAV tagging.
+
+* **Command-line flags:**
+
+```text
+Options:
+  -o, --output-dir PATH           Directory to write processed batch outputs.  [required]
+  -r, --recursive                 Scan input directory recursively.
+  --chain TEXT                    Predefined DSP chain string (e.g. 'reverse,pvoc:stretch=1.5') or JSON file.
+  --random                        Apply a random DSP effect chain to each candidate file.
+  --steps INTEGER                 Fixed number of random steps per file.
+  --min-fx INTEGER                Minimum random effects per file.
+  --max-fx INTEGER                Maximum random effects per file.
+  --seed INTEGER                  Random seed for reproducible batch runs.
+  --extract                       Extract candidate samples from each input before applying effects.
+  --multi-sample                  Extract multiple samples per input file.
+  --min-samples INTEGER           Minimum extracted samples per file.
+  --max-samples INTEGER           Maximum extracted samples per file.
+  --min-duration FLOAT            Min extracted duration (s).
+  --max-duration FLOAT            Max extracted duration (s).
+  --naming [descriptive|sequential|source]
+                                  Output filename strategy.
+  --group-by [none|type|album]    Optional output subdirectory grouping.
+  --workers INTEGER               Parallel worker count (0 = auto).
+  --max-total-samples INTEGER     Global cap on output samples across the run (0 = unlimited).
+  --overwrite                     Overwrite existing output files.
+  --dry-run                       Preview planned outputs without processing.
+  --tag / --no-tag                Embed ID3v2.4 metadata and DSP chain provenance into WAV outputs.
+  --smpl / --no-smpl              Embed RIFF 'smpl' loop chunk into WAV outputs.
+  --help                          Show this message and exit.
+```
+
+* **Example usage:**
+
+```bash
+af batch input.wav -o /tmp/af_batch_example --dry-run --chain reverse
+```

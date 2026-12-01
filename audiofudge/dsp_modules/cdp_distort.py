@@ -11,7 +11,7 @@ def distort(in_path, out_path, mode="repeat", factor=2):
     Detects zero crossing cycles and repeats, omits, reverses, or fractures them.
     """
     data, sr = read_audio(in_path)
-    nsamples, num_chans = data.shape
+    _nsamples, num_chans = data.shape
 
     out_chans = []
     for ch in range(num_chans):
@@ -79,12 +79,14 @@ def distort(in_path, out_path, mode="repeat", factor=2):
 
         out_chans.append(np.concatenate(out_wavesets))
 
-    max_len = max(len(ch) for ch in out_chans)
+    max_len = max(len(chan_data) for chan_data in out_chans)
     out_padded = []
-    for ch in out_chans:
-        if len(ch) < max_len:
-            ch = np.pad(ch, (0, max_len - len(ch)), mode="constant")
-        out_padded.append(ch[:max_len])
+    for chan_data in out_chans:
+        if len(chan_data) < max_len:
+            chan_data = np.pad(
+                chan_data, (0, max_len - len(chan_data)), mode="constant"
+            )
+        out_padded.append(chan_data[:max_len])
 
     out = np.column_stack(out_padded)
     out = np.clip(out, -1.0, 1.0)

@@ -13,7 +13,7 @@ def sox_biquad(in_path, out_path, b0=1.0, b1=0.0, b2=0.0, a0=1.0, a1=0.0, a2=0.0
     """
 
     data, sr = read_audio(in_path)
-    nsamples, nchans = data.shape
+    _nsamples, nchans = data.shape
 
     b = np.array([b0, b1, b2]) / a0
     a = np.array([a0, a1, a2]) / a0

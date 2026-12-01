@@ -2,6 +2,7 @@
 
 import numpy as np
 
+from ..logger import echo
 from .io import read_audio, write_audio
 from .utils import ensure_mono
 
@@ -67,7 +68,7 @@ def _main_core(in_path, out_path, slice_size=250):
     signal, sr = read_audio(in_path)
     signal = ensure_mono(signal)
 
-    print(
+    echo(
         f"Slicing spectrum into {slice_size} Hz intervals and melting with windowing..."
     )
     morphed_signal = melt_spectrum(signal, sr, slice_size=slice_size)

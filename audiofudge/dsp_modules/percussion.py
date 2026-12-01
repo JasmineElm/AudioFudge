@@ -41,8 +41,7 @@ def percussion(
     window_size = int(window_size)
     hop_size = int(hop_size)
 
-    if len(data) < window_size:
-        window_size = len(data)
+    window_size = min(window_size, len(data))
 
     noverlap = window_size - hop_size
     if noverlap >= window_size:
@@ -56,42 +55,40 @@ def percussion(
         _, _, Zxx = signal.stft(
             data[:, ch], fs=sr, nperseg=window_size, noverlap=noverlap
         )
-        
+
         n_freqs = Zxx.shape[0]
-        
+
         # Calculate complex log spectrum
         log_mag = np.log(np.maximum(np.abs(Zxx), 1e-24))
         phase = np.angle(Zxx)
-        
+
         # Construct full Hermitian symmetric spectrum
         full_log_mag = np.concatenate([log_mag, log_mag[-2:0:-1, :]], axis=0)
         full_phase = np.concatenate([phase, -phase[-2:0:-1, :]], axis=0)
-        
+
         full_complex = full_log_mag + 1j * full_phase
-        
+
         # Inverse FFT to get real cepstrum
         ceps = np.fft.ifft(full_complex, axis=0).real
-        
+
         # Apply weights to the cepstrum
         ceps[0, :] *= dc_weight
         if n_freqs > 1:
-            ceps[1:n_freqs-1, :] *= causal_weight
-            ceps[n_freqs-1, :] *= nyquist_weight
+            ceps[1 : n_freqs - 1, :] *= causal_weight
+            ceps[n_freqs - 1, :] *= nyquist_weight
             ceps[n_freqs:, :] *= anticausal_weight
-            
+
         # Forward FFT back to complex log spectrum
         mixed_complex = np.fft.fft(ceps, axis=0)
-        
+
         # Reconstruct complex spectrum
         Mag = np.exp(mixed_complex.real)
         Phase = mixed_complex.imag
-        
+
         Zxx_out = Mag[:n_freqs, :] * np.exp(1j * Phase[:n_freqs, :])
-        
-        _, output = signal.istft(
-            Zxx_out, fs=sr, nperseg=window_size, noverlap=noverlap
-        )
-        
+
+        _, output = signal.istft(Zxx_out, fs=sr, nperseg=window_size, noverlap=noverlap)
+
         out_len = min(len(output), len(data))
         processed[:out_len, ch] = output[:out_len]
 

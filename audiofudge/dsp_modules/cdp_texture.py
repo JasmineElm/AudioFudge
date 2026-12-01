@@ -28,22 +28,19 @@ def texture(
     out_buffer = np.zeros((out_samples, 2), dtype=np.float32)
 
     num_grains = int(dur * density)
-    if num_grains < 1:
-        num_grains = 1
+    num_grains = max(num_grains, 1)
 
     start_times = np.random.uniform(0.0, max(0.1, dur - grain_dur), num_grains)
 
     for start_time in start_times:
         grain_samples_len = int(grain_dur * sr)
-        if grain_samples_len < 16:
-            grain_samples_len = 16
+        grain_samples_len = max(grain_samples_len, 16)
 
         ch_pitch = pitch_shift + np.random.uniform(-1.0, 1.0) * pitch_var
         ratio = 2.0 ** (-ch_pitch / 12.0)
 
         read_len = int(np.ceil(grain_samples_len * ratio))
-        if read_len < 4:
-            read_len = 4
+        read_len = max(read_len, 4)
 
         if len(data_mono) > read_len:
             src_start = np.random.randint(0, len(data_mono) - read_len)

@@ -1,8 +1,9 @@
 """DSP module for Dynamics."""
 
-import os
+from pathlib import Path
+
 import numpy as np
-import scipy.fft as fft
+from scipy import fft
 
 from . import windows
 from .io import read_audio, write_audio
@@ -269,7 +270,7 @@ def dynamics(
     win = _prepare_dynamics_window(fft_size)
 
     trig_data = None
-    if trigger_path and os.path.exists(trigger_path):
+    if trigger_path and Path(trigger_path).exists():
         trig_data, _ = read_audio(trigger_path)
 
     threshold = 10.0 ** (threshold_db / 20.0)

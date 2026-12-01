@@ -8,7 +8,6 @@ from .envelopes import parse_envelope
 from .io import read_audio, write_audio
 from .utils import normalize_audio
 
-
 # -----------------------------------------------------------------------------
 # Moog Ladder Filter
 # Implements five circuit models of the classic 4-pole 24 dB/oct resonant LPF.
@@ -341,7 +340,7 @@ def moog_ladder(
                 p = -0.69346 * fc3 - 0.59515 * fc2 + 3.2937 * fc - 1.0072
                 p = max(0.0, min(1.0, p))
                 ix = p * 99.0
-                ixint = int(math.floor(ix))
+                ixint = math.floor(ix)
                 ixfrac = ix - ixint
                 gi_lo = min(ixint + 99, 198)
                 gi_hi = min(ixint + 100, 198)

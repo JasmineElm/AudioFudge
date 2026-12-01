@@ -1,6 +1,8 @@
-import os
+from __future__ import annotations
+
+from contextlib import suppress
 from datetime import datetime
-from typing import Optional
+from pathlib import Path
 
 import click
 
@@ -11,10 +13,10 @@ def set_log_file(path: str):
     global _LOG_FILE
     _LOG_FILE = path
     if path:
-        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        Path(path).resolve().parent.mkdir(parents=True, exist_ok=True)
 
 
-def get_log_file() -> Optional[str]:
+def get_log_file() -> str | None:
     return _LOG_FILE
 
 
@@ -25,10 +27,8 @@ def echo(message=None, file=None, nl=True, err=False, color=None, **kwargs):
     click.echo(message=message, file=file, nl=nl, err=err, color=color, **kwargs)
 
     if _LOG_FILE and message is not None:
-        try:
+        with suppress(OSError):
             timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             level = "ERROR" if err else "INFO"
-            with open(_LOG_FILE, "a", encoding="utf-8") as f:
+            with Path(_LOG_FILE).open("a", encoding="utf-8") as f:
                 f.write(f"[{timestamp}] [{level}] {message}\n")
-        except Exception:
-            pass  # Fail silently for log file write errors to not disrupt CLI

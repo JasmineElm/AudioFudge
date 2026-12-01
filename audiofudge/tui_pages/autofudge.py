@@ -1,4 +1,6 @@
-from typing import Any, Dict, Optional
+from __future__ import annotations
+
+from typing import Any
 
 
 def run_autofudge_tui(
@@ -17,7 +19,7 @@ def run_autofudge_tui(
     steps: int = 0,
     min_fx: int = 1,
     max_fx: int = 4,
-    seed: Optional[int] = None,
+    seed: int | None = None,
     enable_fracture: bool = False,
     stitch_mode: str = "sequence",
     split_by: str = "random",
@@ -52,7 +54,7 @@ def run_autofudge_tui(
     if allow_spectral:
         allowed_categories.append("Spectral")
 
-    steps_opt: Optional[int] = None if steps in (None, 0) else int(steps)
+    steps_opt: int | None = None if steps in (None, 0) else int(steps)
     min_fx = int(min_fx)
     max_fx = int(max_fx)
 
@@ -86,7 +88,7 @@ def run_autofudge_tui(
     )
 
 
-CONFIG: Dict[str, Any] = {
+CONFIG: dict[str, Any] = {
     "title": "AutoFudge",
     "description": "Random multi-step DSP pipeline with optional fracture-and-stitch workflow.",
     "func": run_autofudge_tui,

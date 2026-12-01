@@ -12,7 +12,7 @@ def sox_reverb(in_path, out_path, room_size=0.5, wet_gain=0.33, dry_gain=0.5):
     """
 
     data, sr = read_audio(in_path)
-    nsamples, nchans = data.shape
+    _nsamples, nchans = data.shape
 
     out_data = np.zeros_like(data)
 

@@ -37,8 +37,7 @@ def shrink(
     window_size = int(window_size)
     hop_size = int(hop_size)
 
-    if len(data) < window_size:
-        window_size = len(data)
+    window_size = min(window_size, len(data))
 
     noverlap = window_size - hop_size
     if noverlap >= window_size:
@@ -47,8 +46,7 @@ def shrink(
         noverlap = 0
 
     factor = int(factor)
-    if factor < 1:
-        factor = 1
+    factor = max(factor, 1)
 
     processed = np.zeros_like(data)
 
@@ -56,34 +54,32 @@ def shrink(
         _, _, Zxx = signal.stft(
             data[:, ch], fs=sr, nperseg=window_size, noverlap=noverlap
         )
-        
+
         n_freqs = Zxx.shape[0]
         Zxx_out = np.zeros_like(Zxx)
-        
+
         if factor > 1:
             if mode == "shrink":
                 # Resample down by factor
                 Z_real = signal.resample_poly(Zxx.real, 1, factor, axis=0)
                 Z_imag = signal.resample_poly(Zxx.imag, 1, factor, axis=0)
-                
+
                 # Z_real.shape[0] might be slightly different than n_freqs // factor due to padding, but close
                 dest_len = min(Z_real.shape[0], n_freqs)
                 Zxx_out[:dest_len, :] = Z_real[:dest_len, :] + 1j * Z_imag[:dest_len, :]
-                
+
             elif mode == "expand":
                 # Resample up by factor
                 Z_real = signal.resample_poly(Zxx.real, factor, 1, axis=0)
                 Z_imag = signal.resample_poly(Zxx.imag, factor, 1, axis=0)
-                
+
                 # Keep only up to n_freqs (discard frequencies shifted past Nyquist)
                 Zxx_out[:, :] = Z_real[:n_freqs, :] + 1j * Z_imag[:n_freqs, :]
         else:
             Zxx_out = Zxx
 
-        _, output = signal.istft(
-            Zxx_out, fs=sr, nperseg=window_size, noverlap=noverlap
-        )
-        
+        _, output = signal.istft(Zxx_out, fs=sr, nperseg=window_size, noverlap=noverlap)
+
         out_len = min(len(output), len(data))
         processed[:out_len, ch] = output[:out_len]
 

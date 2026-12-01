@@ -20,7 +20,7 @@ def cdp_repitch(
         target_hz: The target fundamental frequency in Hz.
     """
     data, sr = read_audio(in_path)
-    nsamples, num_chans = data.shape
+    _nsamples, num_chans = data.shape
 
     # Target waveset length (1 cycle of the target frequency)
     target_waveset_samples = sr / target_hz
@@ -71,9 +71,8 @@ def cdp_repitch(
 
                 # To maintain the original pitch contour slightly or just force flat:
                 # We'll force it flat to the target_hz
-                new_len = int(round(target_waveset_samples))
-                if new_len < 2:
-                    new_len = 2
+                new_len = round(target_waveset_samples)
+                new_len = max(new_len, 2)
 
                 new_indices = np.linspace(0, len(w) - 1, new_len)
                 w_resampled = np.interp(new_indices, orig_indices, w)

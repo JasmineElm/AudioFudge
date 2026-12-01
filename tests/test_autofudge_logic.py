@@ -1,8 +1,12 @@
+from __future__ import annotations
+
+from typing import Any
+
 from audiofudge import autofudge
 
 
 def test_get_eligible_algorithms_excludes_known_blocklist(monkeypatch):
-    fake_algorithms = {
+    fake_algorithms: dict[str, Any] = {
         "autofudge": {"params": []},
         "fracture": {"params": []},
         "sox_noiseprof": {"params": []},

@@ -1,5 +1,7 @@
 """DSP module for Sox Noisered."""
 
+from pathlib import Path
+
 import numpy as np
 import scipy.signal
 
@@ -13,7 +15,7 @@ def sox_noisered(in_path, profile_path, out_path, amount=0.5):
     import json
 
     data, sr = read_audio(in_path)
-    with open(profile_path, "r") as f:
+    with Path(profile_path).open() as f:
         profile = json.load(f)
 
     nperseg = profile.get("nperseg", 1024)
@@ -24,7 +26,7 @@ def sox_noisered(in_path, profile_path, out_path, amount=0.5):
         prof_ch = ch if ch < len(profile["spectra"]) else 0
         noise_mag = np.array(profile["spectra"][prof_ch])
 
-        f, t, Zxx = scipy.signal.stft(data[:, ch], fs=sr, nperseg=nperseg)
+        f, _t, Zxx = scipy.signal.stft(data[:, ch], fs=sr, nperseg=nperseg)
         noise_mag_2d = noise_mag[:, np.newaxis]
 
         mag = np.abs(Zxx)

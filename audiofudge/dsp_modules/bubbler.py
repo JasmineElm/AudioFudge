@@ -39,8 +39,7 @@ def bubbler(
     # Filter setup
     resonance = resonance_pct / 100.0
     filter_reson = (1.0 - resonance) * (np.sqrt(2.0) - 0.1) + 0.1
-    if filter_freq > sr * 0.5:
-        filter_freq = sr * 0.5
+    filter_freq = min(filter_freq, sr * 0.5)
     f0 = filter_freq / sr
     if f0 < 0.1:
         C = 1.0 / (f0 * np.pi)
@@ -154,11 +153,7 @@ def bubbler(
                     delay_buffer[idx_y3],
                 )
 
-                if g.attackend == g.decaystart:
-                    env = 0.5 - 0.5 * np.cos(
-                        2.0 * np.pi * (current_sample - g.start) * g.divisor
-                    )
-                elif current_sample <= g.attackend:
+                if g.attackend == g.decaystart or current_sample <= g.attackend:
                     env = 0.5 - 0.5 * np.cos(
                         2.0 * np.pi * (current_sample - g.start) * g.divisor
                     )

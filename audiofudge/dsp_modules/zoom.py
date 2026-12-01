@@ -15,7 +15,7 @@ def zoom(
     hop_size: int = 512,
 ) -> None:
     """
-    Spectral cropping and decimation. 
+    Spectral cropping and decimation.
 
     Parameters:
     - in_path: Input WAV file
@@ -37,8 +37,7 @@ def zoom(
     window_size = int(window_size)
     hop_size = int(hop_size)
 
-    if len(data) < window_size:
-        window_size = len(data)
+    window_size = min(window_size, len(data))
 
     noverlap = window_size - hop_size
     if noverlap >= window_size:
@@ -47,8 +46,7 @@ def zoom(
         noverlap = 0
 
     factor = int(factor)
-    if factor < 1:
-        factor = 1
+    factor = max(factor, 1)
 
     out_window = window_size // factor
     out_hop = hop_size // factor
@@ -57,29 +55,29 @@ def zoom(
     processed_channels = []
 
     for ch in range(channels):
-        _, freqs, Zxx = signal.stft(
+        freqs, _, Zxx = signal.stft(
             data[:, ch], fs=sr, nperseg=window_size, noverlap=noverlap
         )
-        
+
         n_freqs = len(freqs)
         dest_freqs = (n_freqs - 1) // factor + 1
-        
+
         freq_spacing = sr / window_size
-        target_bin = int(round(target_freq / freq_spacing))
-        
+        target_bin = round(target_freq / freq_spacing)
+
         start_bin = target_bin - (dest_freqs // 2)
-        
+
         if start_bin < 0:
             start_bin = 0
         elif start_bin + dest_freqs > n_freqs:
             start_bin = n_freqs - dest_freqs
-            
+
         Zxx_out = Zxx[start_bin : start_bin + dest_freqs, :]
-        
+
         _, output = signal.istft(
             Zxx_out, fs=sr, nperseg=out_window, noverlap=out_noverlap
         )
-        
+
         processed_channels.append(output)
 
     min_len = min(len(c) for c in processed_channels)

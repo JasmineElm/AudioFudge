@@ -31,8 +31,7 @@ def cdp_stretch(
     in_hop = grain_size - overlap
 
     out_hop = int(in_hop * stretch_factor)
-    if out_hop < 1:
-        out_hop = 1
+    out_hop = max(out_hop, 1)
 
     out_length = int(nsamples * stretch_factor)
     window = np.hanning(grain_size)

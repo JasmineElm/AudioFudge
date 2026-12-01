@@ -1,11 +1,15 @@
-import os
-import re
-from pathlib import Path
-from typing import Any, Dict, Optional
-import numpy as np
+from __future__ import annotations
 
+import json
+import re
+from contextlib import suppress
+from pathlib import Path
+from typing import Any
+
+import numpy as np
 from textual.app import App, ComposeResult
 from textual.containers import Container, Horizontal, Vertical, VerticalScroll
+from textual.css.query import NoMatches
 from textual.screen import ModalScreen
 from textual.widgets import (
     Button,
@@ -23,6 +27,7 @@ from textual.widgets import (
 from .logger import echo, set_log_file
 from .tui_pages import ALGORITHMS
 
+DSP_RUN_EXCEPTIONS = (ValueError, RuntimeError, OSError)
 
 CATEGORIES = [
     (
@@ -229,7 +234,7 @@ def render_unicode_graph(values, width=16, height=4):
 
     grid = np.zeros((dot_height, dot_width), dtype=bool)
     for col in range(dot_width):
-        row = int(round(norm_vals[col] * (dot_height - 1)))
+        row = round(norm_vals[col] * (dot_height - 1))
         grid[row, col] = True
 
     lines = []
@@ -277,7 +282,7 @@ class EnvelopeGraph(Label):
         self.value_val = value
         self.inverted = False
         self.maximized = False
-        self.raw_curve: Optional[np.ndarray] = (
+        self.raw_curve: np.ndarray | None = (
             None  # pre-computed curve (e.g. from audio_file)
         )
         self.tooltip = "Click to maximize/minimize preview"
@@ -324,7 +329,7 @@ class EnvelopeGraph(Label):
                 curve = dsp.parse_envelope(
                     (lookup_shape, self.value_val), w, default_val=1.0
                 )
-            except Exception:
+            except (ValueError, TypeError, OSError, RuntimeError):
                 curve = np.ones(w) * self.value_val
                 if self.inverted:
                     curve = 1.0 - curve
@@ -369,32 +374,25 @@ class FileField(Horizontal):
 # 3. File Browser Modal Screen
 # -----------------------------------------------------------------------------
 def get_last_dir() -> str:
-    state_file = os.path.expanduser("~/.audiofudge_state.json")
-    if os.path.exists(state_file):
-        try:
-            import json
-
-            with open(state_file, "r") as f:
-                return json.load(f).get("last_dir", "~")
-        except Exception:
-            pass
+    state_file = Path("~/.audiofudge_state.json").expanduser()
+    if state_file.exists():
+        with suppress(
+            OSError, json.JSONDecodeError, ValueError
+        ), state_file.open() as f:
+            return json.load(f).get("last_dir", "~")
     return "~"
 
 
 def set_last_dir(path: str) -> None:
-    state_file = os.path.expanduser("~/.audiofudge_state.json")
-    try:
-        import json
-
+    state_file = Path("~/.audiofudge_state.json").expanduser()
+    with suppress(OSError, json.JSONDecodeError, ValueError):
         state = {}
-        if os.path.exists(state_file):
-            with open(state_file, "r") as f:
+        if state_file.exists():
+            with state_file.open() as f:
                 state = json.load(f)
         state["last_dir"] = path
-        with open(state_file, "w") as f:
+        with state_file.open("w") as f:
             json.dump(state, f)
-    except Exception:
-        pass
 
 
 class FileBrowserModal(ModalScreen[Path]):
@@ -428,11 +426,11 @@ class FileBrowserModal(ModalScreen[Path]):
     }
     """
 
-    def __init__(self, start_path: Optional[str] = None, is_save: bool = False):
+    def __init__(self, start_path: str | None = None, is_save: bool = False):
         super().__init__()
         if start_path is None or start_path == "~":
             start_path = get_last_dir()
-        self.start_path = os.path.abspath(os.path.expanduser(start_path))
+        self.start_path = str(Path(start_path).expanduser().resolve())
         self.is_save = is_save
 
     def compose(self) -> ComposeResult:
@@ -469,18 +467,18 @@ class FileBrowserModal(ModalScreen[Path]):
                 self.dismiss(None)
 
     def _dismiss_with_path(self, path: Path) -> None:
-        if os.path.isdir(path):
+        if path.is_dir():
             set_last_dir(str(path))
         else:
-            set_last_dir(os.path.dirname(path))
+            set_last_dir(str(path.parent))
 
         if self.is_save:
             filename = self.query_one("#filename-input", Input).value.strip()
             if filename:
-                if os.path.isdir(path):
-                    self.dismiss(Path(os.path.join(path, filename)))
+                if path.is_dir():
+                    self.dismiss(path / filename)
                 else:
-                    self.dismiss(Path(os.path.join(os.path.dirname(path), filename)))
+                    self.dismiss(path.parent / filename)
             else:
                 self.dismiss(path)
         else:
@@ -537,7 +535,7 @@ def get_algo_documentation(algo_key: str) -> str:
             doc_lines.append(line)
 
         return "\n".join(doc_lines).strip()
-    except Exception as e:
+    except OSError as e:
         return f"Error loading documentation: {e}"
 
 
@@ -906,7 +904,7 @@ class AudioFudgeTUI(App):
     def _update_toggle_all_button_label(self) -> None:
         try:
             btn = self.query_one("#algo-toggle-all-btn", Button)
-        except Exception:
+        except NoMatches:
             return
         btn.label = "Collapse All" if self._all_categories_expanded() else "Expand All"
 
@@ -958,7 +956,6 @@ class AudioFudgeTUI(App):
         btn = self.query_one("#process-btn", Button)
         btn.disabled = True
         self._update_toggle_all_button_label()
-        # self.log_message("Ready")
 
     async def on_list_view_selected(self, event: ListView.Selected) -> None:
         if event.item and event.item.id:
@@ -978,260 +975,230 @@ class AudioFudgeTUI(App):
                 btn.disabled = False
                 btn.label = "Process Audio"
 
-    async def rebuild_form(self, algo_key: str) -> None:
-        scroll = self.query_one("#form-scroll", VerticalScroll)
-        # Clear existing children safely and await completion to avoid duplicate ID issues
-        await scroll.remove_children()
-
-        config = ALGORITHMS[algo_key]
-
-        algo_title = self._to_title_case(
-            config.get("title", config.get("name", algo_key))
+    async def _mount_allow_category_toggles(
+        self, scroll: VerticalScroll, allow_params: list[dict[str, Any]]
+    ) -> None:
+        """Mount the AutoFudge category allowlist checkboxes."""
+        await scroll.mount(
+            Label("Allowed Algorithm Categories:", classes="section-header")
         )
-        self.query_one("#title-label", Label).update(f"AUDIOFUDGE: {algo_title}")
+        row1_cbs: list[Checkbox] = []
+        row2_cbs: list[Checkbox] = []
+        for idx, param in enumerate(allow_params):
+            label_text = param["name"].replace("allow_", "").replace("_", " & ").title()
+            if "Time" in label_text:
+                label_text = "Pitch & Time"
+            cb = Checkbox(
+                label=label_text,
+                value=param["default"],
+                id=f"p-{param['name']}",
+                classes="category-toggle form-item",
+            )
+            if param.get("help"):
+                cb.tooltip = param["help"]
+            (row1_cbs if idx < 5 else row2_cbs).append(cb)
 
+        await scroll.mount(Horizontal(*row1_cbs, classes="category-row"))
+        if row2_cbs:
+            await scroll.mount(Horizontal(*row2_cbs, classes="category-row"))
+
+    @staticmethod
+    def _should_skip_param(algo_key: str, p_name: str) -> bool:
+        """Return True if a parameter is rendered by a custom grouped widget."""
+        if algo_key == "stitch" and p_name == "file_b":
+            return True
+        if algo_key in ("fracture", "autofudge") and p_name == "percent":
+            return True
+        return algo_key == "autofudge" and p_name in ("min_fx", "max_fx")
+
+    async def _mount_envelope_param(
+        self,
+        scroll: VerticalScroll,
+        algo_key: str,
+        p_name: str,
+        display_label: str,
+        p_default: Any,
+        p_help: str,
+        fracture_percent_default: bool,
+    ) -> None:
+        """Mount value, shape selector, invert button, and graph for an envelope param."""
+        ctrl_id = f"p-{p_name}"
+        base_shapes = [
+            "none",
+            "parabolic",
+            "sine",
+            "random",
+            "linear_rise",
+            "linear_fall",
+            "exponential_decay",
+            "exponential_rise",
+            "sigmoid",
+            "logarithmic",
+            "triangle",
+            "bounce",
+        ]
+        shape_options = [(s, s) for s in base_shapes]
+        if algo_key not in ("fracture", "autofudge"):
+            shape_options.append(("audio_file", "audio_file"))
+
+        if algo_key in ("fracture", "autofudge") and p_name == "length_ms":
+            row = Horizontal(
+                Label("Length:", classes="param-label"),
+                Input(
+                    value=str(p_default),
+                    id=f"p-{p_name}-value",
+                    classes="param-input",
+                ),
+                Button(
+                    "%" if fracture_percent_default else "Ms",
+                    id="p-percent-toggle",
+                    variant="default",
+                ),
+                id=f"row-{ctrl_id}-val",
+                classes="param-row",
+            )
+        else:
+            row = Horizontal(
+                Label(
+                    f"{display_label}:",
+                    id=f"p-{p_name}-label",
+                    classes="param-label",
+                ),
+                Input(
+                    value=str(p_default),
+                    id=f"p-{p_name}-value",
+                    classes="param-input",
+                    placeholder="value",
+                ),
+                Button(
+                    "Browse",
+                    id=f"p-{p_name}-browse",
+                    variant="default",
+                    classes="envelope-browse-btn",
+                ),
+                id=f"row-{ctrl_id}-val",
+                classes="param-row",
+            )
+        if p_help:
+            row.tooltip = p_help
+        await scroll.mount(row)
+
+        graph_row = Horizontal(
+            Label("Shape:", classes="param-label"),
+            Select(
+                shape_options,
+                value="none",
+                id=f"p-{p_name}-shape",
+                classes="param-input-half",
+            ),
+            Button(
+                "Invert",
+                id=f"p-{p_name}-invert",
+                variant="default",
+                classes="invert-btn envelope-hidden",
+            ),
+            EnvelopeGraph(
+                shape="none",
+                value=float(p_default) if p_default else 0.0,
+                id=f"p-{p_name}-graph",
+                classes="envelope-hidden",
+            ),
+            id=f"row-{ctrl_id}-graph",
+            classes="param-row",
+        )
+        await scroll.mount(graph_row)
+
+    async def _mount_single_param(
+        self,
+        scroll: VerticalScroll,
+        algo_key: str,
+        param: dict[str, Any],
+        fracture_percent_default: bool,
+    ) -> None:
+        """Mount the appropriate widget row for a single algorithm parameter."""
+        p_name = param["name"]
+        p_type = param["type"]
+        p_default = param["default"]
+        if algo_key == "autofudge" and p_name == "seed":
+            import random
+
+            p_default = random.randint(1, 999999)
+        p_help = param.get("help", "")
+
+        if algo_key == "autofudge" and p_name == "steps":
+            steps_row = Horizontal(
+                Label("Steps:", classes="param-label"),
+                Input(value=str(p_default), id="p-steps", classes="param-input-third"),
+                Label("Min:", classes="param-label-mini", id="lbl-min_fx"),
+                Input(value="1", id="p-min_fx", classes="param-input-third"),
+                Label("Max:", classes="param-label-mini", id="lbl-max_fx"),
+                Input(value="4", id="p-max_fx", classes="param-input-third"),
+                classes="param-row",
+                id="row-steps-group",
+            )
+            if p_help:
+                steps_row.tooltip = p_help
+            await scroll.mount(steps_row)
+            return
+
+        ctrl_id = f"p-{p_name}"
+        display_label = p_name.replace("_", " ").title()
+
+        if p_type == "envelope":
+            await self._mount_envelope_param(
+                scroll,
+                algo_key,
+                p_name,
+                display_label,
+                p_default,
+                p_help,
+                fracture_percent_default,
+            )
+            return
+
+        if p_type == "file":
+            await scroll.mount(
+                FileField(
+                    display_label, id=f"f-{p_name}", is_save=False, tooltip=p_help
+                )
+            )
+            return
+
+        widget: Any
+        if p_type == "bool":
+            widget = Checkbox(
+                label=display_label, value=p_default, id=ctrl_id, classes="form-item"
+            )
+        elif p_type == "choice":
+            options = [(c, c) for c in param["choices"]]
+            widget = Horizontal(
+                Label(f"{display_label}:", classes="param-label"),
+                Select(options, value=p_default, id=ctrl_id, classes="param-input"),
+                id=f"row-{ctrl_id}",
+                classes="param-row",
+            )
+        elif p_type in ("float", "int", "str", "string"):
+            widget = Horizontal(
+                Label(f"{display_label}:", classes="param-label"),
+                Input(value=str(p_default), id=ctrl_id, classes="param-input"),
+                id=f"row-{ctrl_id}",
+                classes="param-row",
+            )
+        else:
+            return
+
+        if p_help:
+            widget.tooltip = p_help
+        await scroll.mount(widget)
+
+    async def _mount_file_fields(self, scroll: VerticalScroll, algo_key: str) -> None:
+        """Mount input, optional secondary stitch input, output, and log file fields."""
         if algo_key == "image2sound2image":
             input_label = "Input File (Audio or Image) (Required):"
             output_label = "Output File (Audio or Image) (Required):"
         else:
             input_label = "Input Audio File"
             output_label = "Output Audio File"
-
-        params = config.get("params", [])
-        fracture_percent_default = False
-        if algo_key in ("fracture", "autofudge"):
-            for fracture_param in params:
-                if fracture_param.get("name") == "percent":
-                    fracture_percent_default = bool(
-                        fracture_param.get("default", False)
-                    )
-                    break
-
-        allow_params = [p for p in params if p["name"].startswith("allow_")]
-        other_params = [p for p in params if not p["name"].startswith("allow_")]
-
-        if allow_params:
-            await scroll.mount(
-                Label("Allowed Algorithm Categories:", classes="section-header")
-            )
-            row1_cbs = []
-            row2_cbs = []
-            for i, p in enumerate(allow_params):
-                label_text = p["name"].replace("allow_", "").replace("_", " & ").title()
-                if "Time" in label_text:
-                    label_text = "Pitch & Time"
-                cb = Checkbox(
-                    label=label_text,
-                    value=p["default"],
-                    id=f"p-{p['name']}",
-                    classes="category-toggle form-item",
-                )
-                if p.get("help"):
-                    cb.tooltip = p["help"]
-                if i < 5:
-                    row1_cbs.append(cb)
-                else:
-                    row2_cbs.append(cb)
-
-            await scroll.mount(Horizontal(*row1_cbs, classes="category-row"))
-            if row2_cbs:
-                await scroll.mount(Horizontal(*row2_cbs, classes="category-row"))
-
-        first_param = True
-        for p in other_params:
-            p_name = p["name"]
-            p_type = p["type"]
-            p_default = p["default"]
-            if algo_key == "autofudge" and p_name == "seed":
-                import random
-
-                p_default = random.randint(1, 999999)
-            p_help = p.get("help", "")
-
-            if algo_key == "stitch" and p_name == "file_b":
-                continue
-            if (
-                algo_key == "fracture" or algo_key == "autofudge"
-            ) and p_name == "percent":
-                continue
-            if algo_key == "autofudge" and p_name in ("min_fx", "max_fx"):
-                continue
-
-            if first_param:
-                await scroll.mount(Static(" ", classes="param-spacer"))
-                first_param = False
-
-            if algo_key == "autofudge" and p_name == "steps":
-                steps_row = Horizontal(
-                    Label("Steps:", classes="param-label"),
-                    Input(
-                        value=str(p_default), id="p-steps", classes="param-input-third"
-                    ),
-                    Label("Min:", classes="param-label-mini", id="lbl-min_fx"),
-                    Input(value="1", id="p-min_fx", classes="param-input-third"),
-                    Label("Max:", classes="param-label-mini", id="lbl-max_fx"),
-                    Input(value="4", id="p-max_fx", classes="param-input-third"),
-                    classes="param-row",
-                    id="row-steps-group",
-                )
-                if p_help:
-                    steps_row.tooltip = p_help
-                await scroll.mount(steps_row)
-                continue
-
-            ctrl_id = f"p-{p_name}"
-            display_label = p_name.replace("_", " ").title()
-
-            if p_type == "bool":
-                cb = Checkbox(
-                    label=display_label,
-                    value=p_default,
-                    id=ctrl_id,
-                    classes="form-item",
-                )
-                if p_help:
-                    cb.tooltip = p_help
-                await scroll.mount(cb)
-            elif p_type == "choice":
-                options = [(c, c) for c in p["choices"]]
-                row = Horizontal(
-                    Label(f"{display_label}:", classes="param-label"),
-                    Select(options, value=p_default, id=ctrl_id, classes="param-input"),
-                    id=f"row-{ctrl_id}",
-                    classes="param-row",
-                )
-                if p_help:
-                    row.tooltip = p_help
-                await scroll.mount(row)
-            elif p_type == "file":
-                await scroll.mount(
-                    FileField(
-                        display_label, id=f"f-{p_name}", is_save=False, tooltip=p_help
-                    )
-                )
-            elif p_type in ("float", "int"):
-                row = Horizontal(
-                    Label(f"{display_label}:", classes="param-label"),
-                    Input(value=str(p_default), id=ctrl_id, classes="param-input"),
-                    id=f"row-{ctrl_id}",
-                    classes="param-row",
-                )
-                if p_help:
-                    row.tooltip = p_help
-                await scroll.mount(row)
-            elif p_type in ("str", "string"):
-                row = Horizontal(
-                    Label(f"{display_label}:", classes="param-label"),
-                    Input(value=str(p_default), id=ctrl_id, classes="param-input"),
-                    id=f"row-{ctrl_id}",
-                    classes="param-row",
-                )
-                if p_help:
-                    row.tooltip = p_help
-                await scroll.mount(row)
-            elif p_type == "envelope":
-                shapes = [
-                    "none",
-                    "parabolic",
-                    "sine",
-                    "random",
-                    "linear_rise",
-                    "linear_fall",
-                    "exponential_decay",
-                    "exponential_rise",
-                    "sigmoid",
-                    "logarithmic",
-                    "triangle",
-                    "bounce",
-                    "audio_file",
-                ]
-                options = [(s, s) for s in shapes]
-                fracture_options = [
-                    ("none", "none"),
-                    ("parabolic", "parabolic"),
-                    ("sine", "sine"),
-                    ("random", "random"),
-                    ("linear_rise", "linear_rise"),
-                    ("linear_fall", "linear_fall"),
-                    ("exponential_decay", "exponential_decay"),
-                    ("exponential_rise", "exponential_rise"),
-                    ("sigmoid", "sigmoid"),
-                    ("logarithmic", "logarithmic"),
-                    ("triangle", "triangle"),
-                    ("bounce", "bounce"),
-                ]
-
-                # Align the shape/curve selector dropdown next to the preview graph/algorithm label for all envelope parameters.
-                if (
-                    algo_key == "fracture" or algo_key == "autofudge"
-                ) and p_name == "length_ms":
-                    row = Horizontal(
-                        Label("Length:", classes="param-label"),
-                        Input(
-                            value=str(p_default),
-                            id=f"p-{p_name}-value",
-                            classes="param-input",
-                        ),
-                        Button(
-                            "%" if fracture_percent_default else "Ms",
-                            id="p-percent-toggle",
-                            variant="default",
-                        ),
-                        id=f"row-{ctrl_id}-val",
-                        classes="param-row",
-                    )
-                else:
-                    row = Horizontal(
-                        Label(
-                            f"{display_label}:",
-                            id=f"p-{p_name}-label",
-                            classes="param-label",
-                        ),
-                        Input(
-                            value=str(p_default),
-                            id=f"p-{p_name}-value",
-                            classes="param-input",
-                            placeholder="value",
-                        ),
-                        Button(
-                            "Browse",
-                            id=f"p-{p_name}-browse",
-                            variant="default",
-                            classes="envelope-browse-btn",
-                        ),
-                        id=f"row-{ctrl_id}-val",
-                        classes="param-row",
-                    )
-                if p_help:
-                    row.tooltip = p_help
-                await scroll.mount(row)
-
-                graph_row = Horizontal(
-                    Label("Shape:", classes="param-label"),
-                    Select(
-                        fracture_options
-                        if (algo_key == "fracture" or algo_key == "autofudge")
-                        else options,
-                        value="none",
-                        id=f"p-{p_name}-shape",
-                        classes="param-input-half",
-                    ),
-                    Button(
-                        "Invert",
-                        id=f"p-{p_name}-invert",
-                        variant="default",
-                        classes="invert-btn envelope-hidden",
-                    ),
-                    EnvelopeGraph(
-                        shape="none",
-                        value=float(p_default) if p_default else 0.0,
-                        id=f"p-{p_name}-graph",
-                        classes="envelope-hidden",
-                    ),
-                    id=f"row-{ctrl_id}-graph",
-                    classes="param-row",
-                )
-                await scroll.mount(graph_row)
 
         await scroll.mount(
             FileField(input_label, id="f-input_path", value=self.global_input)
@@ -1260,6 +1227,41 @@ class AudioFudgeTUI(App):
             )
         )
 
+    async def rebuild_form(self, algo_key: str) -> None:
+        scroll = self.query_one("#form-scroll", VerticalScroll)
+        await scroll.remove_children()
+
+        config = ALGORITHMS[algo_key]
+        algo_title = self._to_title_case(
+            config.get("title", config.get("name", algo_key))
+        )
+        self.query_one("#title-label", Label).update(f"AUDIOFUDGE: {algo_title}")
+
+        params = config.get("params", [])
+        fracture_percent_default = any(
+            bool(fp.get("default", False))
+            for fp in params
+            if algo_key in ("fracture", "autofudge") and fp.get("name") == "percent"
+        )
+
+        allow_params = [p for p in params if p["name"].startswith("allow_")]
+        other_params = [p for p in params if not p["name"].startswith("allow_")]
+
+        if allow_params:
+            await self._mount_allow_category_toggles(scroll, allow_params)
+
+        first_param = True
+        for param in other_params:
+            if self._should_skip_param(algo_key, param["name"]):
+                continue
+            if first_param:
+                await scroll.mount(Static(" ", classes="param-spacer"))
+                first_param = False
+            await self._mount_single_param(
+                scroll, algo_key, param, fracture_percent_default
+            )
+
+        await self._mount_file_fields(scroll, algo_key)
         self._sync_autofudge_fracture_visibility()
         self._sync_autofudge_steps_visibility()
 
@@ -1303,7 +1305,7 @@ class AudioFudgeTUI(App):
 
                 threshold_db_row.display = show_threshold
 
-        except Exception:
+        except NoMatches:
             # Form may be rebuilding; ignore transient lookup errors.
             return
 
@@ -1318,7 +1320,7 @@ class AudioFudgeTUI(App):
             self.query_one("#p-min_fx").display = is_zero
             self.query_one("#lbl-max_fx").display = is_zero
             self.query_one("#p-max_fx").display = is_zero
-        except Exception:
+        except NoMatches:
             # Form may be rebuilding; ignore transient lookup errors.
             return
 
@@ -1343,12 +1345,10 @@ class AudioFudgeTUI(App):
             and event.button.id.endswith("-invert")
         ):
             p_name = event.button.id[2:-7]
-            try:
+            with suppress(NoMatches):
                 graph = self.query_one(f"#p-{p_name}-graph", EnvelopeGraph)
                 graph.invert()
                 event.button.variant = "success" if graph.inverted else "default"
-            except Exception:
-                pass
         elif event.button.id == "browse":
             # Identify which FileField we are in
             parent = event.button.parent
@@ -1368,22 +1368,18 @@ class AudioFudgeTUI(App):
             # the selected path into the corresponding envelope value Input.
             p_name = event.button.id[2:-7]  # strip "p-" prefix and "-browse" suffix
 
-            def _set_envelope_path(path: Optional[Path]) -> None:
+            def _set_envelope_path(path: Path | None) -> None:
                 if path is not None:
-                    try:
+                    with suppress(NoMatches):
                         val_input = self.query_one(f"#p-{p_name}-value", Input)
                         val_input.value = str(path.absolute())
-                    except Exception:
-                        pass
 
             self.push_screen(
                 FileBrowserModal(is_save=False),
                 callback=_set_envelope_path,
             )
 
-    def handle_file_selected(
-        self, parent_widget: FileField, path: Optional[Path]
-    ) -> None:
+    def handle_file_selected(self, parent_widget: FileField, path: Path | None) -> None:
         if path:
             path_str = str(path.absolute())
             parent_widget.value = path_str
@@ -1416,187 +1412,171 @@ class AudioFudgeTUI(App):
             panel.remove_class("log-ok")
 
         # Write to log file if set
-        try:
+        with suppress(NoMatches, OSError, TypeError):
             log_file_val = self.query_one("#f-log_path", FileField).value.strip()
             if log_file_val:
                 set_log_file(log_file_val)
                 echo(message, err=is_error, no_print=True)
-        except Exception:
-            pass
+
+    def _read_file_param(self, p_name: str, param_key: str) -> tuple[bool, str]:
+        """Read and validate a secondary file parameter field."""
+        try:
+            val = self.query_one(f"#f-{p_name}", FileField).value.strip()
+        except NoMatches:
+            val = ""
+        required_keys = (
+            "filter_path",
+            "target_path",
+            "modulator_path",
+            "in_path_b",
+            "multiply_path",
+        )
+        if not val and param_key in required_keys:
+            self.log_message(
+                f"Secondary file '{p_name}' is required for this algorithm.",
+                is_error=True,
+            )
+            return False, ""
+        return True, val
+
+    def _read_envelope_control(self, p_name: str) -> tuple[Any, Any]:
+        """Read shape, inversion, and value for an envelope parameter."""
+        shape = self.query_one(f"#p-{p_name}-shape", Select).value
+        txt = self.query_one(f"#p-{p_name}-value", Input).value.strip()
+        with suppress(NoMatches):
+            graph = self.query_one(f"#p-{p_name}-graph", EnvelopeGraph)
+            if graph.inverted:
+                shape = "flat_inv" if shape == "none" else f"{shape}_inv"
+        value: Any = txt if str(shape) == "audio_file" else (float(txt) if txt else 0.0)
+        return (shape, value)
+
+    def _read_raw_control(self, p_name: str, p_type: str) -> tuple[Any, bool]:
+        """Read the raw value from a parameter widget. Returns (value, should_skip)."""
+        ctrl_id = f"p-{p_name}"
+        if p_type == "bool":
+            if self.active_algo in ("fracture", "autofudge") and p_name == "percent":
+                return str(
+                    self.query_one("#p-percent-toggle", Button).label
+                ) == "%", False
+            return self.query_one(f"#{ctrl_id}", Checkbox).value, False
+        if p_type == "choice":
+            val: Any = self.query_one(f"#{ctrl_id}", Select).value
+            if val == Select.BLANK:
+                return None, True
+            if p_name in ("fft_size", "overlap", "lifter_coeff", "heads"):
+                val = int(str(val))
+            return val, False
+        if p_type == "float":
+            return float(self.query_one(f"#{ctrl_id}", Input).value.strip()), False
+        if p_type == "int":
+            txt = self.query_one(f"#{ctrl_id}", Input).value.strip()
+            val = None if (txt == "" and p_name in ("seed", "size_seed")) else int(txt)
+            return val, False
+        if p_type in ("str", "string"):
+            return self.query_one(f"#{ctrl_id}", Input).value.strip(), False
+        if p_type == "envelope":
+            return self._read_envelope_control(p_name), False
+        return None, False
+
+    def _read_control_value(self, p_name: str, p_type: str) -> tuple[bool, Any, bool]:
+        """Read a non-file parameter control. Returns (ok, value, should_skip)."""
+        try:
+            val, should_skip = self._read_raw_control(p_name, p_type)
+            return True, val, should_skip
+        except ValueError:
+            self.log_message(
+                f"Invalid numeric input value for '{p_name}'.", is_error=True
+            )
+            return False, None, False
+        except (NoMatches, TypeError) as e:
+            self.log_message(f"Error reading parameter '{p_name}': {e}", is_error=True)
+            return False, None, False
+
+    def _parse_special_param(self, p_name: str, val: Any) -> tuple[bool, Any]:
+        """Apply special parsing/coercion rules for known parameter names."""
+        if p_name == "harmonics":
+            try:
+                return True, [float(h.strip()) for h in str(val).split(",")]
+            except ValueError:
+                self.log_message(
+                    "Harmonics must be a comma-separated list of dB values (e.g. 0,-12,-20)",
+                    is_error=True,
+                )
+                return False, None
+
+        optional_int_sentinels = {
+            "high_band": ("", None),
+            "target_sr": ("", None),
+            "target_bit_depth": ("highest", None),
+        }
+        if p_name in optional_int_sentinels:
+            sentinel, mapped = optional_int_sentinels[p_name]
+            if val == sentinel or val is None:
+                return True, mapped
+            try:
+                return True, int(str(val))
+            except ValueError:
+                self.log_message(
+                    f"{p_name} must be an integer or empty.", is_error=True
+                )
+                return False, None
+        return True, val
+
+    def _collect_global_files(self) -> tuple[str, str] | None:
+        """Read and validate the global input and output file fields."""
+        try:
+            in_file = self.query_one("#f-input_path", FileField).value.strip()
+            out_file = self.query_one("#f-output_path", FileField).value.strip()
+        except NoMatches:
+            self.log_message("Input/Output file fields are not present.", is_error=True)
+            return None
+
+        if not in_file or not out_file:
+            self.log_message("Input and Output files are required.", is_error=True)
+            return None
+        if not Path(in_file).exists():
+            self.log_message(f"Input file does not exist: {in_file}", is_error=True)
+            return None
+        return in_file, out_file
 
     def start_processing(self) -> None:
         if not self.active_algo:
             self.log_message("Select an algorithm before processing.", is_error=True)
             return
 
-        # 1. Fetch Global files
-        try:
-            in_file = self.query_one("#f-input_path", FileField).value.strip()
-            out_file = self.query_one("#f-output_path", FileField).value.strip()
-        except Exception:
-            self.log_message("Input/Output file fields are not present.", is_error=True)
+        files = self._collect_global_files()
+        if files is None:
             return
+        in_file, out_file = files
 
-        if not in_file or not out_file:
-            self.log_message("Input and Output files are required.", is_error=True)
-            return
-
-        if not os.path.exists(in_file):
-            self.log_message(f"Input file does not exist: {in_file}", is_error=True)
-            return
-
-        # 2. Fetch Params
         config = ALGORITHMS[self.active_algo]
-        func_args = {}
+        first_arg = {"mutate": "source_path", "stitch": "in_path_a"}.get(
+            self.active_algo, "in_path"
+        )
+        func_args: dict[str, Any] = {first_arg: in_file, "out_path": out_file}
 
-        # Handle specific name requirements for standard dsp inputs (e.g. source_path/in_path)
-        first_arg = "in_path"
-        if self.active_algo == "mutate":
-            first_arg = "source_path"
-        elif self.active_algo == "stitch":
-            first_arg = "in_path_a"
-        func_args[first_arg] = in_file
-
-        if self.active_algo == "mutate":
-            func_args["out_path"] = out_file
-        else:
-            func_args["out_path"] = out_file
-
-        for p in config.get("params", []):
-            p_name = p["name"]
-            p_type = p.get("type", "float")
-            param_key = p.get("param_map", p_name)
-            val: Any = None
+        for param in config.get("params", []):
+            p_name = param["name"]
+            p_type = param.get("type", "float")
+            param_key = param.get("param_map", p_name)
 
             if p_type == "file":
-                try:
-                    val = self.query_one(f"#f-{p_name}", FileField).value.strip()
-                except Exception:
-                    val = ""
-                if not val and param_key in (
-                    "filter_path",
-                    "target_path",
-                    "modulator_path",
-                    "in_path_b",
-                    "multiply_path",
-                ):
-                    self.log_message(
-                        f"Secondary file '{p_name}' is required for this algorithm.",
-                        is_error=True,
-                    )
+                ok, file_val = self._read_file_param(p_name, param_key)
+                if not ok:
                     return
-                func_args[param_key] = val
-            else:
-                ctrl_id = f"p-{p_name}"
-                try:
-                    if p_type == "bool":
-                        if (
-                            self.active_algo == "fracture"
-                            or self.active_algo == "autofudge"
-                        ) and p_name == "percent":
-                            val = (
-                                str(self.query_one("#p-percent-toggle", Button).label)
-                                == "%"
-                            )
-                        else:
-                            val = self.query_one(f"#{ctrl_id}", Checkbox).value
-                    elif p_type == "choice":
-                        val = self.query_one(f"#{ctrl_id}", Select).value
-                        if val == Select.BLANK:
-                            continue
-                        # Convert choices like fft_size to integers if function expects it
-                        if p_name in ("fft_size", "overlap", "lifter_coeff", "heads"):
-                            val = int(str(val))
-                    elif p_type == "float":
-                        txt = self.query_one(f"#{ctrl_id}", Input).value.strip()
-                        val = float(txt)
-                    elif p_type == "int":
-                        txt = self.query_one(f"#{ctrl_id}", Input).value.strip()
-                        if txt == "" and p_name in ("seed", "size_seed"):
-                            val = None
-                        else:
-                            val = int(txt)
-                    elif p_type in ("str", "string"):
-                        val = self.query_one(f"#{ctrl_id}", Input).value.strip()
-                    elif p_type == "envelope":
-                        shape = self.query_one(f"#p-{p_name}-shape", Select).value
-                        txt = self.query_one(f"#p-{p_name}-value", Input).value.strip()
-                        try:
-                            graph = self.query_one(f"#p-{p_name}-graph", EnvelopeGraph)
-                            if graph.inverted:
-                                if shape == "none":
-                                    shape = "flat_inv"
-                                else:
-                                    shape = f"{shape}_inv"
-                        except Exception:
-                            pass
-                        val = (
-                            shape,
-                            txt
-                            if str(shape) == "audio_file"
-                            else (float(txt) if txt else 0.0),
-                        )
-                except ValueError:
-                    self.log_message(
-                        f"Invalid numeric input value for '{p_name}'.", is_error=True
-                    )
-                    return
-                except Exception as e:
-                    self.log_message(
-                        f"Error reading parameter '{p_name}': {e}", is_error=True
-                    )
-                    return
+                func_args[param_key] = file_val
+                continue
 
-                # Special parses
-                if p_name == "harmonics":
-                    try:
-                        val = [float(h.strip()) for h in str(val).split(",")]
-                    except Exception:
-                        self.log_message(
-                            "Harmonics must be a comma-separated list of dB values (e.g. 0,-12,-20)",
-                            is_error=True,
-                        )
-                        return
+            ok, val, should_skip = self._read_control_value(p_name, p_type)
+            if not ok:
+                return
+            if should_skip:
+                continue
+            ok, val = self._parse_special_param(p_name, val)
+            if not ok:
+                return
+            func_args[param_key] = val
 
-                # Check for high_band None mapping
-                if p_name == "high_band" and val == "":
-                    val = None
-                elif p_name == "high_band" and val is not None:
-                    try:
-                        val = int(str(val))
-                    except ValueError:
-                        self.log_message(
-                            "high_band must be an integer or empty.", is_error=True
-                        )
-                        return
-
-                if p_name == "target_sr":
-                    if val == "":
-                        val = None
-                    else:
-                        try:
-                            val = int(str(val))
-                        except ValueError:
-                            self.log_message(
-                                "target_sr must be an integer or empty.", is_error=True
-                            )
-                            return
-                elif p_name == "target_bit_depth":
-                    if val == "highest":
-                        val = None
-                    else:
-                        try:
-                            val = int(str(val))
-                        except ValueError:
-                            self.log_message(
-                                "target_bit_depth must be an integer or empty.",
-                                is_error=True,
-                            )
-                            return
-
-                func_args[param_key] = val
-
-        # 3. Disable button & trigger worker thread
         self.log_message("Processing DSP algorithm in background...", clear=True)
         btn = self.query_one("#process-btn", Button)
         btn.disabled = True
@@ -1605,7 +1585,7 @@ class AudioFudgeTUI(App):
         # Launch worker
         self.run_worker(self.execute_dsp_worker(config["func"], func_args), thread=True)
 
-    async def execute_dsp_worker(self, func: Any, args: Dict[str, Any]) -> None:
+    async def execute_dsp_worker(self, func: Any, args: dict[str, Any]) -> None:
         if isinstance(func, str):
             from . import dsp_modules as dsp
 
@@ -1615,7 +1595,7 @@ class AudioFudgeTUI(App):
             out_path = args.get("output_path") or args.get("out_path")
 
             if in_path:
-                if os.path.exists(in_path):
+                if Path(in_path).exists():
                     self.call_from_thread(self.log_message, f"Input loaded: {in_path}")
                 else:
                     self.call_from_thread(
@@ -1637,23 +1617,21 @@ class AudioFudgeTUI(App):
                     while "\n" in self.buf:
                         line, self.buf = self.buf.split("\n", 1)
                         line = line.strip()
-                        if line:
-                            if (
-                                line.startswith("[Step")
-                                or line.startswith("Fracturing")
-                                or line.startswith("Stitching")
-                                or line.startswith("Error")
-                            ):
-                                self.tui_app.call_from_thread(
-                                    self.tui_app.log_message, line
-                                )
+                        if line and (
+                            line.startswith(
+                                ("[Step", "Fracturing", "Stitching", "Error")
+                            )
+                        ):
+                            self.tui_app.call_from_thread(
+                                self.tui_app.log_message, line
+                            )
                     return len(s)
 
             with contextlib.redirect_stdout(TUIStream(self)):
                 func(**args)
 
             if out_path:
-                if os.path.exists(out_path):
+                if Path(out_path).exists():
                     self.call_from_thread(
                         self.log_message, f"Output created: {out_path}"
                     )
@@ -1663,7 +1641,7 @@ class AudioFudgeTUI(App):
                     )
 
             self.call_from_thread(self.on_processing_success)
-        except Exception as e:
+        except DSP_RUN_EXCEPTIONS as e:
             self.call_from_thread(self.on_processing_error, str(e))
 
     def on_processing_success(self) -> None:
@@ -1692,103 +1670,82 @@ class AudioFudgeTUI(App):
         if event.select.id == "p-split_by":
             self._sync_autofudge_fracture_visibility()
 
+    @staticmethod
+    def _update_audio_file_preview(graph: EnvelopeGraph, path_str: str) -> None:
+        """Populate an EnvelopeGraph preview from a modulator audio file."""
+        graph.raw_curve = None
+        if not path_str or not Path(path_str).is_file():
+            graph.tooltip = "audio_file: enter or browse a path to preview."
+            return
+        try:
+            import soundfile as _sf
+
+            audio_data, _ = _sf.read(path_str, always_2d=True)
+            graph.raw_curve = np.abs(audio_data.mean(axis=1))
+            graph.tooltip = f"audio_file preview: {Path(path_str).name}"
+        except (OSError, ValueError, RuntimeError):
+            graph.raw_curve = None
+            graph.tooltip = "audio_file: could not read file for preview."
+
+    def _update_single_envelope_ui(self, p_name: str, display_label: str) -> None:
+        """Synchronize labels, buttons, and preview graph for one envelope param."""
+        with suppress(NoMatches, ValueError, TypeError):
+            shape = self.query_one(f"#p-{p_name}-shape", Select).value
+            val_input = self.query_one(f"#p-{p_name}-value", Input)
+            val_str = val_input.value.strip()
+            graph = self.query_one(f"#p-{p_name}-graph", EnvelopeGraph)
+            invert_btn = self.query_one(f"#p-{p_name}-invert", Button)
+            val_row = self.query_one(f"#row-p-{p_name}-val", Horizontal)
+
+            shape_str = str(shape)
+            is_flat = shape_str in ("none", "flat", str(Select.BLANK))
+            is_audio = shape_str == "audio_file"
+
+            with suppress(NoMatches):
+                lbl = self.query_one(f"#p-{p_name}-label", Label)
+                lbl.update(
+                    "File:"
+                    if is_audio
+                    else (f"{display_label}:" if is_flat else "Scale:")
+                )
+
+            val_input.placeholder = (
+                "value"
+                if is_flat
+                else (
+                    "path to modulator audio file" if is_audio else "scale (multiplier)"
+                )
+            )
+            val_row.remove_class("envelope-hidden")
+
+            with suppress(NoMatches):
+                browse_btn = self.query_one(f"#p-{p_name}-browse", Button)
+                browse_btn.set_class(is_audio, "envelope-browse-btn-visible")
+
+            invert_btn.set_class(is_flat, "envelope-hidden")
+            graph.set_class(is_flat, "envelope-hidden")
+            if is_flat:
+                graph.raw_curve = None
+                return
+
+            if is_audio:
+                self._update_audio_file_preview(graph, val_str)
+            else:
+                graph.raw_curve = None
+                graph.shape_name = shape_str
+                graph.value_val = float(val_str) if val_str else 0.0
+                graph.tooltip = "Click to maximize/minimize preview"
+            graph.update_graph()
+
     def update_envelopes_ui(self) -> None:
         if not self.active_algo:
             return
         config = ALGORITHMS[self.active_algo]
-        for p in config.get("params", []):
-            if p["type"] == "envelope":
-                p_name = p["name"]
-                display_label = p.get("label", p_name.replace("_", " ").title())
-                try:
-                    shape = self.query_one(f"#p-{p_name}-shape", Select).value
-                    val_input = self.query_one(f"#p-{p_name}-value", Input)
-                    val_str = val_input.value.strip()
-                    graph = self.query_one(f"#p-{p_name}-graph", EnvelopeGraph)
-                    invert_btn = self.query_one(f"#p-{p_name}-invert", Button)
-                    val_row = self.query_one(f"#row-p-{p_name}-val", Horizontal)
-
-                    shape_str = str(shape)
-                    is_flat = shape_str in ("none", "flat", str(Select.BLANK))
-                    is_audio = shape_str == "audio_file"
-
-                    # --- Value row: label, placeholder, visibility ---
-                    try:
-                        lbl = self.query_one(f"#p-{p_name}-label", Label)
-                        if is_audio:
-                            lbl.update("File:")
-                        elif is_flat:
-                            lbl.update(f"{display_label}:")
-                        else:
-                            lbl.update("Scale:")
-                    except Exception:
-                        pass
-
-                    if is_flat:
-                        val_input.placeholder = "value"
-                        val_row.remove_class("envelope-hidden")
-                    elif is_audio:
-                        val_input.placeholder = "path to modulator audio file"
-                        val_row.remove_class("envelope-hidden")
-                    else:
-                        val_input.placeholder = "scale (multiplier)"
-                        val_row.remove_class("envelope-hidden")
-
-                    # --- Browse button ---
-                    try:
-                        browse_btn = self.query_one(f"#p-{p_name}-browse", Button)
-                        if is_audio:
-                            browse_btn.add_class("envelope-browse-btn-visible")
-                        else:
-                            browse_btn.remove_class("envelope-browse-btn-visible")
-                    except Exception:
-                        pass
-
-                    # --- Invert button ---
-                    if is_flat:
-                        invert_btn.add_class("envelope-hidden")
-                    else:
-                        invert_btn.remove_class("envelope-hidden")
-
-                    # --- Graph ---
-                    if is_flat:
-                        graph.add_class("envelope-hidden")
-                        graph.raw_curve = None
-                    else:
-                        graph.remove_class("envelope-hidden")
-                        if is_audio:
-                            # Try to load the file's amplitude envelope for a live preview.
-                            graph.raw_curve = None
-                            path_str = val_str
-                            if path_str and Path(path_str).is_file():
-                                try:
-                                    import soundfile as _sf
-
-                                    audio_data, _ = _sf.read(path_str, always_2d=True)
-                                    mono = np.abs(audio_data.mean(axis=1))
-                                    graph.raw_curve = mono
-                                    graph.tooltip = (
-                                        f"audio_file preview: {Path(path_str).name}"
-                                    )
-                                except Exception:
-                                    graph.raw_curve = None
-                                    graph.tooltip = (
-                                        "audio_file: could not read file for preview."
-                                    )
-                            else:
-                                graph.tooltip = (
-                                    "audio_file: enter or browse a path to preview."
-                                )
-                        else:
-                            graph.raw_curve = None
-                            val = float(val_str) if val_str else 0.0
-                            graph.shape_name = shape_str
-                            graph.value_val = val
-                            graph.tooltip = "Click to maximize/minimize preview"
-                        graph.update_graph()
-
-                except Exception:
-                    pass
+        for param in config.get("params", []):
+            if param["type"] == "envelope":
+                p_name = param["name"]
+                display_label = param.get("label", p_name.replace("_", " ").title())
+                self._update_single_envelope_ui(p_name, display_label)
 
 
 def run_tui():

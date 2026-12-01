@@ -1,6 +1,6 @@
 """DSP module for Lofi."""
 
-import os
+from pathlib import Path
 
 import numpy as np
 
@@ -95,10 +95,12 @@ def _lofi_core(
 
     signal = normalize_audio(signal)
 
-    if os.path.exists("temp.wav"):
-        os.remove("temp.wav")
-    if os.path.exists("temp.mp3"):
-        os.remove("temp.mp3")
+    temp_wav = Path("temp.wav")
+    if temp_wav.exists():
+        temp_wav.unlink()
+    temp_mp3 = Path("temp.mp3")
+    if temp_mp3.exists():
+        temp_mp3.unlink()
 
     return signal
 

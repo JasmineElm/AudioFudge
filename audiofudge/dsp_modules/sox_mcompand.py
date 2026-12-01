@@ -24,7 +24,7 @@ def sox_mcompand(
     A 3-band multiband compander.
     """
     data, sr = read_audio(in_path)
-    nsamples, nchans = data.shape
+    _nsamples, nchans = data.shape
 
     # Clamp parameters to safe values based on the sample rate
     nyquist = max(100.0, (float(sr) * 0.5) - 10.0)

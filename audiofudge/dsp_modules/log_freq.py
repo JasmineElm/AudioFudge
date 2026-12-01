@@ -39,8 +39,7 @@ def log_freq(
     window_size = int(window_size)
     hop_size = int(hop_size)
 
-    if len(data) < window_size:
-        window_size = len(data)
+    window_size = min(window_size, len(data))
 
     noverlap = window_size - hop_size
     if noverlap >= window_size:
@@ -54,55 +53,59 @@ def log_freq(
 
     def process_channel(chan_data: np.ndarray) -> np.ndarray:
         # STFT
-        freqs, times, Zxx = signal.stft(
+        _freqs, _times, Zxx = signal.stft(
             chan_data, fs=sample_rate, nperseg=window_size, noverlap=noverlap
         )
-        
+
         n_freqs = Zxx.shape[0]
         n_times = Zxx.shape[1]
         freq_spacing = nyquist / (n_freqs - 1)
         dest_freqs = np.arange(n_freqs) * freq_spacing
-        
+
         # Avoid log(0)
         safe_dest_freqs = np.maximum(dest_freqs, 1e-10)
-        
+
         exp_lin_factor = (n_freqs - 1) / np.log(hi_freq / lo_freq)
         src_bands = np.log(safe_dest_freqs / lo_freq) * exp_lin_factor + 1.0
-        
+
         # Determine valid bounds mapping
         valid_mask = (src_bands >= 0) & (src_bands <= n_freqs - 1)
         src_bands = np.clip(src_bands, 0, n_freqs - 1)
-        
+
         src_floor = np.floor(src_bands).astype(int)
         src_ceil = np.ceil(src_bands).astype(int)
-        
+
         same_mask = src_floor == src_ceil
         src_ceil[same_mask] = np.clip(src_floor[same_mask] + 1, 0, n_freqs - 1)
-        
+
         weight_ceil = src_bands - src_floor
         weight_floor = 1.0 - weight_ceil
-        
+
         amp_floor = np.abs(Zxx[src_floor, :])
         phase_floor = np.angle(Zxx[src_floor, :])
-        
+
         amp_ceil = np.abs(Zxx[src_ceil, :])
         phase_ceil = np.angle(Zxx[src_ceil, :])
-        
+
         w_f = weight_floor[:, np.newaxis]
         w_c = weight_ceil[:, np.newaxis]
-        
-        dest_real = amp_floor * np.cos(phase_floor) * w_f + amp_ceil * np.cos(phase_ceil) * w_c
-        dest_img = amp_floor * np.sin(phase_floor) * w_f + amp_ceil * np.sin(phase_ceil) * w_c
-        
+
+        dest_real = (
+            amp_floor * np.cos(phase_floor) * w_f + amp_ceil * np.cos(phase_ceil) * w_c
+        )
+        dest_img = (
+            amp_floor * np.sin(phase_floor) * w_f + amp_ceil * np.sin(phase_ceil) * w_c
+        )
+
         amp_out = np.sqrt(dest_real**2 + dest_img**2)
-        
+
         if rand_phase:
             phase_out = np.random.uniform(0, 2 * np.pi, size=(n_freqs, n_times))
         else:
             phase_out = np.arctan2(dest_img, dest_real)
-        
+
         Zxx_out = amp_out * np.exp(1j * phase_out)
-        
+
         # Zero out bins that mapped from outside the valid spectrum
         invalid_mask = ~valid_mask
         if np.any(invalid_mask):
@@ -112,7 +115,7 @@ def log_freq(
         _, output = signal.istft(
             Zxx_out, fs=sample_rate, nperseg=window_size, noverlap=noverlap
         )
-        
+
         return output[: len(chan_data)]
 
     # Process all channels
@@ -131,7 +134,7 @@ def log_freq(
     # Write WAV
     if len(processed.shape) == 1:
         processed = processed.reshape(-1, 1)
-        
+
     write_audio(out_path, processed, sample_rate)
 
 

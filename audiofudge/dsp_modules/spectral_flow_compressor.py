@@ -42,8 +42,7 @@ def spectral_flow_compressor(
     window_size = int(window_size)
     hop_size = int(hop_size)
 
-    if len(data) < window_size:
-        window_size = len(data)
+    window_size = min(window_size, len(data))
 
     noverlap = window_size - hop_size
     if noverlap >= window_size:
@@ -52,20 +51,19 @@ def spectral_flow_compressor(
         noverlap = 0
 
     # STFT
-    freqs, times, Zxx = signal.stft(
+    _freqs, _times, Zxx = signal.stft(
         data, fs=sample_rate, nperseg=window_size, noverlap=noverlap
     )
     magnitudes = np.abs(Zxx)
     phases = np.angle(Zxx)
     energy = magnitudes**2  # Spectral energy
 
-    n_freqs, n_times = energy.shape
+    _n_freqs, n_times = energy.shape
     threshold_env = parse_envelope(threshold, n_times, default_val=-20.0)
     ratio_env = parse_envelope(ratio, n_times, default_val=4.0)
     viscosity_env = parse_envelope(viscosity, n_times, default_val=0.1)
 
     # Simplified spectral flow (1D per frequency bin)
-    n_freqs, n_times = energy.shape
     flow_energy = np.zeros_like(energy)
     flow_energy[:, 0] = energy[:, 0]  # Initial condition
 

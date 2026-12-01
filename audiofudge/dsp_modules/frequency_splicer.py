@@ -36,7 +36,7 @@ def splice_spectrum(signal, sr, interval_type="octave", base_freq=100):
         bounds.append(max_freq)
     elif interval_type == "fixed":
         # Fixed intervals (e.g., 500 Hz wide)
-        bounds = np.arange(0, sr / 2 + 500, 500)
+        bounds = np.arange(0, sr / 2 + 500, 500).tolist()
     else:
         raise ValueError(f"Unknown interval_type: {interval_type}")
 

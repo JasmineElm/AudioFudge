@@ -1,6 +1,6 @@
-import os
 import tempfile
 import time
+from pathlib import Path
 
 import numpy as np
 
@@ -18,7 +18,8 @@ def test_algorithm_speed():
     noise = np.random.uniform(-1.0, 1.0, sr).astype(np.float64)
 
     with tempfile.TemporaryDirectory() as tmpdir:
-        in_path = os.path.join(tmpdir, "in_noise.wav")
+        tmpdir_path = Path(tmpdir)
+        in_path = str(tmpdir_path / "in_noise.wav")
         dsp.write_audio(in_path, noise, sr)
 
         algos = get_eligible_algorithms()
@@ -26,17 +27,20 @@ def test_algorithm_speed():
         results = []
 
         for algo_key, info in algos.items():
-            func = getattr(dsp, algo_key, None)
-            if not func:
+            func = info.get("func")
+            if isinstance(func, str):
+                func = getattr(dsp, func, None)
+            if not callable(func):
                 continue
 
-            out_path = os.path.join(tmpdir, f"out_{algo_key}.wav")
+            out_path = str(tmpdir_path / f"out_{algo_key}.wav")
             kwargs = {"in_path": in_path, "out_path": out_path}
 
             # Fill default params
             for p in info.get("params", []):
                 if p["type"] != "file":
-                    kwargs[p["name"]] = p["default"]
+                    param_key = p.get("param_map", p["name"])
+                    kwargs[param_key] = p["default"]
 
             # Time the execution
             start = time.time()
@@ -44,7 +48,7 @@ def test_algorithm_speed():
                 func(**kwargs)
                 elapsed = time.time() - start
                 results.append((algo_key, elapsed))
-            except Exception as e:
+            except (ValueError, RuntimeError, OSError, TypeError) as e:
                 print(f"{algo_key:<30} FAILED: {e}")
 
         # Sort results by execution time (fastest to slowest)
@@ -55,8 +59,8 @@ def test_algorithm_speed():
             print(f"{algo_key:<30} {elapsed:.4f}s")
 
         # Write results to a log file
-        log_path = os.path.join(os.path.dirname(__file__), "speed_benchmark.log")
-        with open(log_path, "w") as f:
+        log_path = Path(__file__).parent / "speed_benchmark.log"
+        with log_path.open("w") as f:
             f.write("=== Algorithm Speed Benchmark (1s White Noise) ===\n")
             for algo_key, elapsed in results:
                 f.write(f"{algo_key:<30} {elapsed:.4f}s\n")

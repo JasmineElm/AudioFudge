@@ -2,6 +2,7 @@
 
 import numpy as np
 import scipy.signal
+
 from . import librosa_mock as librosa
 from .io import read_audio, write_audio
 from .utils import ensure_mono, normalize_audio
@@ -71,7 +72,7 @@ def _process_resonance(
         if alpha > 0:
             amp_env = scipy.signal.lfilter([1.0 - alpha], [1.0, -alpha], amp_env)
 
-        for harmonic in [res_freq * 2**n for n in range(0, 3)]:
+        for harmonic in [res_freq * 2**n for n in range(3)]:
             wet_output += np.sin(2 * np.pi * harmonic * t) * amp_env
 
     return wet_output

@@ -50,7 +50,7 @@ def tape_delay(
     flutter_lfo = normalize_audio(flutter_lfo)
 
     max_delay_ms = t_ms + w_depth + f_depth + 100.0
-    max_delay_samples = int(math.ceil(max_delay_ms * 0.001 * sr))
+    max_delay_samples = math.ceil(max_delay_ms * 0.001 * sr)
 
     out_data = np.zeros((nsamples, nchans), dtype=np.float64)
 
@@ -69,7 +69,7 @@ def tape_delay(
             mod_samples = max(1.0, min(max_delay_samples - 2, mod_samples))
 
             read_ptr = (write_idx - mod_samples) % max_delay_samples
-            idx_floor = int(math.floor(read_ptr))
+            idx_floor = math.floor(read_ptr)
             frac = read_ptr - idx_floor
             val1 = buf[idx_floor % max_delay_samples]
             val2 = buf[(idx_floor + 1) % max_delay_samples]

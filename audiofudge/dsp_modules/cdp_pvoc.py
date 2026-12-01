@@ -40,7 +40,7 @@ def cdp_pvoc(
         mag = np.abs(S)
         phase = np.angle(S)
 
-        num_bins, num_frames = mag.shape
+        num_bins, _num_frames = mag.shape
 
         if mode == "extract":
             # Zero out bins outside the target range

@@ -1,5 +1,6 @@
 import os
 import sys
+from pathlib import Path
 
 import click
 
@@ -17,7 +18,7 @@ def _run_dsp(operation_name, func, **kwargs):
     out_path = kwargs.get("output_path") or kwargs.get("out_path")
 
     if verbose and in_path:
-        if os.path.exists(in_path):
+        if Path(in_path).exists():
             echo(f"[Validation] Input file loaded: {in_path}")
         else:
             echo(f"[Validation] Input file missing: {in_path}", err=True)
@@ -25,7 +26,7 @@ def _run_dsp(operation_name, func, **kwargs):
     try:
         func(**kwargs)
         if verbose and out_path:
-            if os.path.exists(out_path):
+            if Path(out_path).exists():
                 echo(f"[Validation] Output file created: {out_path}")
             else:
                 echo(
@@ -252,10 +253,9 @@ def convolve(
     """
     Spectral convolution of an input file with a filter soundfile or knots specification.
     """
-    if knots is None:
-        if not os.path.exists(filter_path):
-            echo(f"Error: filter file '{filter_path}' does not exist.", err=True)
-            sys.exit(1)
+    if knots is None and not Path(filter_path).exists():
+        echo(f"Error: filter file '{filter_path}' does not exist.", err=True)
+        sys.exit(1)
 
     echo("Processing Spectral Convolution...")
     echo(f"  Input: {input_path}")
@@ -858,7 +858,7 @@ def bubbler(
             resonance_pct=resonance,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during Bubbler: {e}", err=True)
         sys.exit(1)
 
@@ -909,7 +909,7 @@ def morphfilter(
             fft_size=fft_size,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during Morph Filter: {e}", err=True)
         sys.exit(1)
 
@@ -969,7 +969,7 @@ def compand(
             detect=detect,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during Dynamics Compander: {e}", err=True)
         sys.exit(1)
 
@@ -979,7 +979,6 @@ def cdp_group():
     """
     Composers' Desktop Project (CDP) style sound transformation algorithms.
     """
-    pass
 
 
 @cdp_group.command(name="distort")
@@ -1008,7 +1007,7 @@ def cdp_distort(input_path, output_path, mode, factor):
             in_path=input_path, out_path=output_path, mode=mode.lower(), factor=factor
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during Waveset Distortion: {e}", err=True)
         sys.exit(1)
 
@@ -1044,7 +1043,7 @@ def cdp_blur(input_path, output_path, blur_factor, fft_size, overlap):
             overlap=overlap,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during Spectral Blurring: {e}", err=True)
         sys.exit(1)
 
@@ -1086,7 +1085,7 @@ def cdp_formants(input_path, output_path, shift, lifter_coeff, fft_size):
             fft_size=fft_size,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during Formant Shifting: {e}", err=True)
         sys.exit(1)
 
@@ -1121,7 +1120,7 @@ def cdp_combine(input_path, target_path, output_path, mode, fft_size):
             fft_size=fft_size,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during Spectral Combiner: {e}", err=True)
         sys.exit(1)
 
@@ -1186,7 +1185,7 @@ def cdp_texture(
             pan_var=pan_var,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during Texture Generation: {e}", err=True)
         sys.exit(1)
 
@@ -1693,7 +1692,7 @@ def mammut(
             dobler=dobler,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during HyperMammut processing: {e}", err=True)
         sys.exit(1)
 
@@ -1720,7 +1719,7 @@ def mammut_combsplit(input_path, block_size, num_files):
     try:
         dsp.mammut_combsplit(input_path, block_size=block_size, num_files=num_files)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during Comb Splitter processing: {e}", err=True)
         sys.exit(1)
 
@@ -1737,7 +1736,7 @@ def mammut_split_real_imag(input_path):
     try:
         dsp.mammut_split_real_imag(input_path)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during Real/Imaginary Splitter processing: {e}", err=True)
         sys.exit(1)
 
@@ -1762,7 +1761,7 @@ def mammut_multiply(input_path, multiply_path, output_path, mode):
     try:
         dsp.mammut_multiply(input_path, multiply_path, output_path, mode=mode)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during Multiply/Cross-Synthesis: {e}", err=True)
         sys.exit(1)
 
@@ -1789,7 +1788,7 @@ def image2sound2image(input_path, output_path, samplerate):
     try:
         dsp.image2sound2image(input_path, output_path, samplerate)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during conversion: {e}", err=True)
         sys.exit(1)
 
@@ -1818,7 +1817,7 @@ def resample(input_path, output_path, target_sr, bit_depth):
     try:
         dsp.resample(input_path, output_path, target_sr, bd_val)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during resampling: {e}", err=True)
         sys.exit(1)
 
@@ -1836,10 +1835,9 @@ def reverse(input_path, output_path):
     try:
         dsp.reverse(input_path, output_path)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during reverse: {e}", err=True)
         sys.exit(1)
-
 
 
 @cli.command(name="stereo2mono")
@@ -1862,7 +1860,7 @@ def stereo2mono(input_path, output_path, mode):
     try:
         dsp.stereo2mono(input_path, output_path, mode)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during stereo2mono: {e}", err=True)
         sys.exit(1)
 
@@ -1887,7 +1885,7 @@ def stereo_width(input_path, output_path, width):
     try:
         dsp.stereo_width(input_path, output_path, width)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during stereo width adjustment: {e}", err=True)
         sys.exit(1)
 
@@ -1912,7 +1910,7 @@ def pitchshift(input_path, output_path, shift):
     try:
         dsp.pitchshift(input_path, output_path, shift)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during pitch shifting: {e}", err=True)
         sys.exit(1)
 
@@ -1951,7 +1949,7 @@ def recombine(input_path, output_path, chunk_size, seed, randomize_size, size_se
             input_path, output_path, chunk_size, seed, randomize_size, size_seed
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during recombination: {e}", err=True)
         sys.exit(1)
 
@@ -2004,7 +2002,7 @@ def stitch(
             fade_type,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during stitching: {e}", err=True)
         sys.exit(1)
 
@@ -2081,7 +2079,7 @@ def fracture(
             duration,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during fracturing: {e}", err=True)
         sys.exit(1)
 
@@ -2136,7 +2134,7 @@ def amplitude(input_path, output_path, gain_db, normalize, loudness, ref_level):
             reference_level=ref_level,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error during amplitude adjustment: {e}", err=True)
         sys.exit(1)
 
@@ -2159,7 +2157,7 @@ def sox_lowpass(input_path, output_path, frequency, q):
             q_val = q
         dsp.sox_lowpass(input_path, output_path, frequency=f_val, q=q_val)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2182,7 +2180,7 @@ def sox_highpass(input_path, output_path, frequency, q):
             q_val = q
         dsp.sox_highpass(input_path, output_path, frequency=f_val, q=q_val)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2212,7 +2210,7 @@ def sox_equalizer(input_path, output_path, frequency, q, gain_db):
             input_path, output_path, frequency=f_val, q=q_val, gain_db=g_val
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2237,7 +2235,7 @@ def sox_tremolo(input_path, output_path, speed, depth):
             d_val = depth
         dsp.sox_tremolo(input_path, output_path, speed=s_val, depth=d_val)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2260,7 +2258,7 @@ def sox_overdrive(input_path, output_path, gain_db, colour):
             c_val = colour
         dsp.sox_overdrive(input_path, output_path, gain_db=g_val, colour=c_val)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2288,7 +2286,7 @@ def sox_echo(input_path, output_path, gain_in, gain_out, delays, decays):
             decays=decays,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2316,7 +2314,7 @@ def sox_reverb(input_path, output_path, room_size, wet_gain, dry_gain):
             dry_gain=dry_gain,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2346,7 +2344,7 @@ def sox_flanger(input_path, output_path, delay_ms, depth_ms, speed, feedback):
             feedback=feedback,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2368,7 +2366,7 @@ def sox_chorus(input_path, output_path, delay_ms, depth_ms, speed):
             input_path, output_path, delay_ms=delay_ms, depth_ms=depth_ms, speed=speed
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2400,7 +2398,7 @@ def sox_phaser(input_path, output_path, speed, f_min, f_max, feedback):
             feedback=feedback,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2423,7 +2421,7 @@ def sox_allpass(input_path, output_path, frequency, q):
             q_val = q
         dsp.sox_allpass(input_path, output_path, frequency=f_val, q=q_val)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2446,7 +2444,7 @@ def sox_bandpass(input_path, output_path, frequency, q):
             q_val = q
         dsp.sox_bandpass(input_path, output_path, frequency=f_val, q=q_val)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2469,7 +2467,7 @@ def sox_bandreject(input_path, output_path, frequency, q):
             q_val = q
         dsp.sox_bandreject(input_path, output_path, frequency=f_val, q=q_val)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2499,7 +2497,7 @@ def sox_bass(input_path, output_path, gain_db, frequency, q):
             q_val = q
         dsp.sox_bass(input_path, output_path, gain_db=g_val, frequency=f_val, q=q_val)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2529,7 +2527,7 @@ def sox_treble(input_path, output_path, gain_db, frequency, q):
             q_val = q
         dsp.sox_treble(input_path, output_path, gain_db=g_val, frequency=f_val, q=q_val)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2550,7 +2548,7 @@ def sox_biquad(input_path, output_path, b0, b1, b2, a0, a1, a2):
             input_path, output_path, b0=b0, b1=b1, b2=b2, a0=a0, a1=a1, a2=a2
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2563,7 +2561,7 @@ def sox_deemph(input_path, output_path):
     try:
         dsp.sox_deemph(input_path, output_path)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2576,7 +2574,7 @@ def sox_riaa(input_path, output_path):
     try:
         dsp.sox_riaa(input_path, output_path)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2595,7 +2593,7 @@ def sox_dcshift(input_path, output_path, shift, limiter_gain):
     try:
         dsp.sox_dcshift(input_path, output_path, shift=shift, limiter_gain=limiter_gain)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2611,7 +2609,7 @@ def sox_contrast(input_path, output_path, contrast):
     try:
         dsp.sox_contrast(input_path, output_path, contrast=contrast)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2624,7 +2622,7 @@ def sox_hilbert(input_path, output_path):
     try:
         dsp.sox_hilbert(input_path, output_path)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2655,7 +2653,7 @@ def sox_echoes(input_path, output_path, gain_in, gain_out, delays, decays):
             decays=decays,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2714,7 +2712,7 @@ def sox_mcompand(
             high_thresh=high_thresh,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2727,7 +2725,7 @@ def sox_noiseprof(input_path, profile_path):
     try:
         dsp.sox_noiseprof(input_path, profile_path)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2744,7 +2742,7 @@ def sox_noisered(input_path, profile_path, output_path, amount):
     try:
         dsp.sox_noisered(input_path, profile_path, output_path, amount=amount)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2763,7 +2761,7 @@ def sox_pad(input_path, output_path, start_sec, end_sec):
     try:
         dsp.sox_pad(input_path, output_path, start_sec=start_sec, end_sec=end_sec)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2777,7 +2775,7 @@ def sox_repeat(input_path, output_path, count):
     try:
         dsp.sox_repeat(input_path, output_path, count=count)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2816,7 +2814,7 @@ def sox_fade(input_path, output_path, fade_in_sec, fade_out_sec, fade_type):
             fade_type=fade_type,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2841,7 +2839,7 @@ def sox_silence(input_path, output_path, threshold_db, silence_sec):
             input_path, output_path, threshold_db=threshold_db, silence_sec=silence_sec
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2858,7 +2856,7 @@ def sox_trim(input_path, output_path, start_time, duration):
     try:
         dsp.sox_trim(input_path, output_path, start_time=start_time, duration=duration)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2871,7 +2869,7 @@ def sox_oops(input_path, output_path):
     try:
         dsp.sox_oops(input_path, output_path)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2887,7 +2885,7 @@ def sox_speed(input_path, output_path, factor):
     try:
         dsp.sox_speed(input_path, output_path, factor=factor)
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2921,7 +2919,7 @@ def sox_sinc(input_path, output_path, cutoff_l, cutoff_h, num_taps):
             num_taps=num_taps,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -2975,7 +2973,7 @@ def clouds_reverb(
             wet_dry=wet_dry,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -3027,7 +3025,7 @@ def clouds_beatcutter(
             scratch=clean_val(scratch),
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -3071,7 +3069,7 @@ def clouds_diffuser(input_path, output_path, size, coefficient, delay_ms):
             delay_ms=clean_val(delay_ms),
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -3112,7 +3110,7 @@ def clouds_corrugator(input_path, output_path, phase_scramble, bit_crush, fft_si
             fft_size=fft_size,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -3157,7 +3155,7 @@ def moog_ladder(input_path, output_path, cutoff, resonance, model, drive, normal
             normalize=normalize,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -3191,7 +3189,7 @@ def moorer_reverb(
             normalize=normalize,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -3221,7 +3219,7 @@ def fdn_reverb(input_path, output_path, t60, damping, wet_dry, normalize):
             normalize=normalize,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -3302,7 +3300,7 @@ def tape_delay(
             normalize=normalize,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -3367,7 +3365,7 @@ def compressor(
             normalize=normalize,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -3434,7 +3432,7 @@ def multiband_distortion(
             normalize=normalize,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -3509,7 +3507,7 @@ def granular_cmd(
             output_length_s=output_length_s,
         )
         echo("Success!")
-    except Exception as e:
+    except DSP_RUN_EXCEPTIONS as e:
         echo(f"Error: {e}", err=True)
         sys.exit(1)
 
@@ -3662,11 +3660,20 @@ def cmd_melt_spectrum(in_path, out_path, slice_size):
 @click.argument("out_path", type=click.Path())
 @click.option("--hi-depth", default=7.5, type=float, help="High freq stereo depth (dB)")
 @click.option("--lo-depth", default=3.0, type=float, help="Low freq stereo depth (dB)")
-@click.option("--bandwidth", default=92.0, type=float, help="Bandwidth control for alternating panning")
-@click.option("--phase-mod/--no-phase-mod", default=True, help="Enable LFO phase motion")
+@click.option(
+    "--bandwidth",
+    default=92.0,
+    type=float,
+    help="Bandwidth control for alternating panning",
+)
+@click.option(
+    "--phase-mod/--no-phase-mod", default=True, help="Enable LFO phase motion"
+)
 @click.option("--phase-mod-freq", default=0.66, type=float, help="LFO frequency in Hz")
 @click.option("--gain", default=0.0, type=float, help="Total gain (dB)")
-def cmd_mono2stereo(in_path, out_path, hi_depth, lo_depth, bandwidth, phase_mod, phase_mod_freq, gain):
+def cmd_mono2stereo(
+    in_path, out_path, hi_depth, lo_depth, bandwidth, phase_mod, phase_mod_freq, gain
+):
     """Creates a synthetic, wide stereo image from a mono source."""
     _run_dsp(
         "mono2stereo",
@@ -3929,7 +3936,12 @@ def cmd_auto_tune(in_path, out_path, scale, depth):
 @cli.command(name="cepstral")
 @click.argument("in_path", type=click.Path(exists=True))
 @click.argument("out_path", type=click.Path())
-@click.option("--action", default="formants", type=click.Choice(["formants", "pitch"]), help="Liftering action: formants (envelope) or pitch (fine-structure)")
+@click.option(
+    "--action",
+    default="formants",
+    type=click.Choice(["formants", "pitch"]),
+    help="Liftering action: formants (envelope) or pitch (fine-structure)",
+)
 @click.option("--lifter-cutoff", default=50, type=int, help="Cutoff in quefrency bins")
 def cmd_cepstral(in_path, out_path, action, lifter_cutoff):
     """Apply real cepstrum liftering for formants or pitch extraction."""
@@ -3947,8 +3959,14 @@ def cmd_cepstral(in_path, out_path, action, lifter_cutoff):
 @click.argument("in_path", type=click.Path(exists=True))
 @click.argument("out_path", type=click.Path())
 @click.option("--mid-freq", default=2000.0, type=float, help="Center frequency in Hz")
-@click.option("--shift-freq", default=0.0, type=float, help="Post-flip frequency shift in Hz")
-@click.option("--no-flip", is_flag=True, help="Disable spectral flipping (only apply shifting and scaling)")
+@click.option(
+    "--shift-freq", default=0.0, type=float, help="Post-flip frequency shift in Hz"
+)
+@click.option(
+    "--no-flip",
+    is_flag=True,
+    help="Disable spectral flipping (only apply shifting and scaling)",
+)
 def cmd_flip_freq(in_path, out_path, mid_freq, shift_freq, no_flip):
     """Flip and shift frequencies spectrally."""
     _run_dsp(
@@ -3966,8 +3984,12 @@ def cmd_flip_freq(in_path, out_path, mid_freq, shift_freq, no_flip):
 @click.argument("in_path", type=click.Path(exists=True))
 @click.argument("out_path", type=click.Path())
 @click.option("--lo-freq", default=32.0, type=float, help="Lower frequency bound in Hz")
-@click.option("--hi-freq", default=18000.0, type=float, help="Upper frequency bound in Hz")
-@click.option("--rand-phase", is_flag=True, help="Randomize phase for a smeared texture")
+@click.option(
+    "--hi-freq", default=18000.0, type=float, help="Upper frequency bound in Hz"
+)
+@click.option(
+    "--rand-phase", is_flag=True, help="Randomize phase for a smeared texture"
+)
 def cmd_log_freq(in_path, out_path, lo_freq, hi_freq, rand_phase):
     """Map frequencies logarithmically."""
     _run_dsp(
@@ -3984,9 +4006,24 @@ def cmd_log_freq(in_path, out_path, lo_freq, hi_freq, rand_phase):
 @cli.command(name="smear")
 @click.argument("in_path", type=click.Path(exists=True))
 @click.argument("out_path", type=click.Path())
-@click.option("--mode", type=click.Choice(["smear", "freeze"]), default="smear", help="Smear or freeze mode")
-@click.option("--decay-time", default=1.0, type=float, help="Decay time in seconds (for smear mode)")
-@click.option("--dry-apply", type=click.Choice(["none", "subtract", "threshold"]), default="none", help="Dry application mode")
+@click.option(
+    "--mode",
+    type=click.Choice(["smear", "freeze"]),
+    default="smear",
+    help="Smear or freeze mode",
+)
+@click.option(
+    "--decay-time",
+    default=1.0,
+    type=float,
+    help="Decay time in seconds (for smear mode)",
+)
+@click.option(
+    "--dry-apply",
+    type=click.Choice(["none", "subtract", "threshold"]),
+    default="none",
+    help="Dry application mode",
+)
 def cmd_smear(in_path, out_path, mode, decay_time, dry_apply):
     """Apply spectral smearing or freezing."""
     _run_dsp(
@@ -4003,11 +4040,22 @@ def cmd_smear(in_path, out_path, mode, decay_time, dry_apply):
 @cli.command(name="tarnish")
 @click.argument("in_path", type=click.Path(exists=True))
 @click.argument("out_path", type=click.Path())
-@click.option("--lo-freq", default=100.0, type=float, help="Lower frequency bound in Hz")
-@click.option("--hi-freq", default=3000.0, type=float, help="Upper frequency bound in Hz")
-@click.option("--mode", type=click.Choice(["overtones", "all"]), default="overtones", help="Isolate overtones or all harmonics")
+@click.option(
+    "--lo-freq", default=100.0, type=float, help="Lower frequency bound in Hz"
+)
+@click.option(
+    "--hi-freq", default=3000.0, type=float, help="Upper frequency bound in Hz"
+)
+@click.option(
+    "--mode",
+    type=click.Choice(["overtones", "all"]),
+    default="overtones",
+    help="Isolate overtones or all harmonics",
+)
 @click.option("--residual", is_flag=True, help="Return the removed parts instead")
-@click.option("--no-min-phase", is_flag=True, help="Disable minimum-phase reconstruction")
+@click.option(
+    "--no-min-phase", is_flag=True, help="Disable minimum-phase reconstruction"
+)
 def cmd_tarnish(in_path, out_path, lo_freq, hi_freq, mode, residual, no_min_phase):
     """Isolate or remove harmonics dynamically."""
     _run_dsp(
@@ -4027,12 +4075,14 @@ def cmd_tarnish(in_path, out_path, lo_freq, hi_freq, mode, residual, no_min_phas
 @click.argument("in_path1", type=click.Path(exists=True))
 @click.argument("in_path2", type=click.Path(exists=True))
 @click.argument("out_path", type=click.Path())
-@click.option("--angle", default=25.0, type=float, help="Shift angle in percent (0-100)")
+@click.option(
+    "--angle", default=25.0, type=float, help="Shift angle in percent (0-100)"
+)
 def cmd_mindmachine(in_path1, in_path2, out_path, angle):
     """Morph two audio signals together by interleaving their cepstra."""
     click.echo(f"  Input 1: {in_path1}")
     click.echo(f"  Input 2: {in_path2}")
-    
+
     _run_dsp(
         "mindmachine",
         dsp.mindmachine,
@@ -4063,8 +4113,18 @@ def cmd_extrapolate(in_path, out_path, lo_freq, hi_freq):
 @cli.command(name="shrink")
 @click.argument("in_path", type=click.Path(exists=True))
 @click.argument("out_path", type=click.Path())
-@click.option("--mode", type=click.Choice(["shrink", "expand"]), default="shrink", help="Scaling mode")
-@click.option("--factor", type=click.Choice(["2", "4", "8", "16"]), default="2", help="Scaling factor")
+@click.option(
+    "--mode",
+    type=click.Choice(["shrink", "expand"]),
+    default="shrink",
+    help="Scaling mode",
+)
+@click.option(
+    "--factor",
+    type=click.Choice(["2", "4", "8", "16"]),
+    default="2",
+    help="Scaling factor",
+)
 def cmd_shrink(in_path, out_path, mode, factor):
     """Scale the frequency spectrum (pitch shift without phase vocoder)."""
     _run_dsp(
@@ -4080,8 +4140,12 @@ def cmd_shrink(in_path, out_path, mode, factor):
 @cli.command(name="percussion")
 @click.argument("in_path", type=click.Path(exists=True))
 @click.argument("out_path", type=click.Path())
-@click.option("--causal", default=2.0, type=float, help="Weight for positive quefrencies")
-@click.option("--anticausal", default=0.0, type=float, help="Weight for negative quefrencies")
+@click.option(
+    "--causal", default=2.0, type=float, help="Weight for positive quefrencies"
+)
+@click.option(
+    "--anticausal", default=0.0, type=float, help="Weight for negative quefrencies"
+)
 @click.option("--dc", default=1.0, type=float, help="Weight for DC quefrency")
 @click.option("--nyquist", default=1.0, type=float, help="Weight for Nyquist quefrency")
 def cmd_percussion(in_path, out_path, causal, anticausal, dc, nyquist):
@@ -4101,8 +4165,15 @@ def cmd_percussion(in_path, out_path, causal, anticausal, dc, nyquist):
 @cli.command(name="zoom")
 @click.argument("in_path", type=click.Path(exists=True))
 @click.argument("out_path", type=click.Path())
-@click.option("--factor", type=click.Choice(["2", "4", "8", "16"]), default="4", help="Zoom factor")
-@click.option("--target-freq", default=16000.0, type=float, help="Frequency to center the zoom on")
+@click.option(
+    "--factor",
+    type=click.Choice(["2", "4", "8", "16"]),
+    default="4",
+    help="Zoom factor",
+)
+@click.option(
+    "--target-freq", default=16000.0, type=float, help="Frequency to center the zoom on"
+)
 def cmd_zoom(in_path, out_path, factor, target_freq):
     """Spectral cropping and decimation (shifts pitch up and time compresses)."""
     _run_dsp(
@@ -4118,8 +4189,15 @@ def cmd_zoom(in_path, out_path, factor, target_freq):
 @cli.command(name="contrast")
 @click.argument("in_path", type=click.Path(exists=True))
 @click.argument("out_path", type=click.Path())
-@click.option("--contrast-db", default=24.0, type=float, help="Strength of contrast exaggeration (dB)")
-@click.option("--max-boost", default=36.0, type=float, help="Maximum allowed gain boost (dB)")
+@click.option(
+    "--contrast-db",
+    default=24.0,
+    type=float,
+    help="Strength of contrast exaggeration (dB)",
+)
+@click.option(
+    "--max-boost", default=36.0, type=float, help="Maximum allowed gain boost (dB)"
+)
 def cmd_contrast(in_path, out_path, contrast_db, max_boost):
     """Exaggerates the differences between spectral peaks and valleys."""
     _run_dsp(
@@ -4136,7 +4214,12 @@ def cmd_contrast(in_path, out_path, contrast_db, max_boost):
 @click.argument("in_path", type=click.Path(exists=True))
 @click.argument("modulator_path", type=click.Path(exists=True))
 @click.argument("out_path", type=click.Path())
-@click.option("--mode", type=click.Choice(["circular", "expand", "multiply"]), default="circular", help="Convolution mode")
+@click.option(
+    "--mode",
+    type=click.Choice(["circular", "expand", "multiply"]),
+    default="circular",
+    help="Convolution mode",
+)
 def cmd_spectral_convolve(in_path, modulator_path, out_path, mode):
     """Performs convolution along the frequency axis of the STFT."""
     _run_dsp(
@@ -4164,3 +4247,286 @@ def cmd_spectral_envelope(in_path, out_path, gain, invert):
         gain_db=gain,
         invert=invert,
     )
+
+
+@cli.command(name="analyze")
+@click.argument("input_path", type=click.Path(exists=True))
+@click.option(
+    "--json", "as_json", is_flag=True, help="Emit analysis results as JSON."
+)
+def cmd_analyze(input_path, as_json):
+    """Analyze an audio file for levels, dual-mono status, BPM, and musical key."""
+    import dataclasses
+    import json
+
+    try:
+        result = dsp.analyze_audio(input_path)
+    except DSP_RUN_EXCEPTIONS as exc:
+        echo(f"Error during audio analysis: {exc}", err=True)
+        raise SystemExit(1) from exc
+
+    if as_json:
+        echo(json.dumps(dataclasses.asdict(result), indent=2))
+        return
+
+    echo(f"File:        {input_path}")
+    echo(f"Duration:    {result.duration_sec:.3f}s")
+    echo(f"Sample Rate: {result.sample_rate} Hz")
+    echo(f"Channels:    {result.channels} (dual-mono: {result.is_dual_mono})")
+    echo(f"Peak / RMS:  {result.peak_db:.2f} dBFS / {result.rms_db:.2f} dBFS")
+    echo(
+        f"BPM:         {result.bpm if result.bpm is not None else 'N/A'} "
+        f"(confidence: {result.periodicity_confidence:.2f})"
+    )
+    echo(
+        f"Key:         {result.musical_key if result.musical_key is not None else 'N/A'}"
+    )
+
+
+@cli.command(name="extract")
+@click.argument("in_path", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option(
+    "--multi-sample",
+    is_flag=True,
+    help="Extract multiple candidate slices from longer recordings.",
+)
+@click.option("--min-samples", type=int, default=1, help="Minimum samples to extract.")
+@click.option("--max-samples", type=int, default=5, help="Maximum samples to extract.")
+@click.option(
+    "--min-duration", type=float, default=1.0, help="Minimum sample duration (seconds)."
+)
+@click.option(
+    "--max-duration", type=float, default=8.0, help="Maximum sample duration (seconds)."
+)
+@click.option(
+    "--fade-ms", type=float, default=1.0, help="Loop-edge fade length in milliseconds."
+)
+@click.option(
+    "--loop-fade/--no-loop-fade",
+    default=True,
+    help="Apply click-free edge fades to extracted samples.",
+)
+@click.option(
+    "--trim-silence/--no-trim-silence",
+    default=True,
+    help="Trim leading/trailing silence on short passthrough files.",
+)
+@click.option(
+    "--tag/--no-tag",
+    default=True,
+    help="Embed ID3v2.4 metadata (BPM, key, provenance) in WAV outputs.",
+)
+@click.option(
+    "--smpl/--no-smpl",
+    default=True,
+    help="Embed RIFF 'smpl' forward loop chunk in WAV outputs.",
+)
+def cmd_extract(
+    in_path,
+    out_path,
+    multi_sample,
+    min_samples,
+    max_samples,
+    min_duration,
+    max_duration,
+    fade_ms,
+    loop_fade,
+    trim_silence,
+    tag,
+    smpl,
+):
+    """Extract musical loops, pads, or one-shots using hybrid DSP analysis."""
+    _run_dsp(
+        "Sample Extraction",
+        dsp.extract_samples,
+        in_path=in_path,
+        out_path=out_path,
+        multi_sample=multi_sample,
+        min_samples=min_samples,
+        max_samples=max_samples,
+        min_duration=min_duration,
+        max_duration=max_duration,
+        fade_ms=fade_ms,
+        ensure_loop=loop_fade,
+        trim_silence=trim_silence,
+        tag_metadata=tag,
+        write_smpl=smpl,
+    )
+
+
+@cli.command(name="tag")
+@click.argument("in_path", type=click.Path(exists=True))
+@click.argument("out_path", type=click.Path())
+@click.option("--album", type=str, default=None, help="Album tag (defaults to parent dir).")
+@click.option("--source", type=str, default="file", help="Media source label (e.g. file, minidisc, CD).")
+@click.option("--bpm", type=float, default=None, help="Explicit BPM tag (overrides auto-detect).")
+@click.option("--key", type=str, default=None, help="Explicit musical key tag (e.g. Am, C).")
+@click.option("--dsp-chain", type=str, default=None, help="Optional DSP provenance string.")
+@click.option(
+    "--auto-analyze/--no-auto-analyze",
+    default=True,
+    help="Auto-detect BPM and key when not provided.",
+)
+@click.option(
+    "--smpl/--no-smpl",
+    default=True,
+    help="Embed RIFF 'smpl' forward loop chunk in WAV output.",
+)
+def cmd_tag(in_path, out_path, album, source, bpm, key, dsp_chain, auto_analyze, smpl):
+    """Embed ID3v2.4 metadata and optional RIFF 'smpl' loop chunk into a WAV file."""
+    _run_dsp(
+        "WAV Tagging",
+        dsp.tag_wav_file,
+        source_path=in_path,
+        target_path=out_path,
+        auto_analyze=auto_analyze,
+        write_smpl=smpl,
+        album=album,
+        source=source,
+        bpm=bpm,
+        key=key,
+        dsp_chain=dsp_chain,
+    )
+
+
+@cli.command(name="batch")
+@click.argument("input_path", type=click.Path(exists=True))
+@click.option(
+    "-o",
+    "--output-dir",
+    type=click.Path(),
+    required=True,
+    help="Directory to write processed batch outputs.",
+)
+@click.option("-r", "--recursive", is_flag=True, help="Scan input directory recursively.")
+@click.option(
+    "--chain",
+    type=str,
+    default=None,
+    help="Predefined DSP chain string (e.g. 'reverse,pvoc:stretch=1.5') or JSON file.",
+)
+@click.option(
+    "--random",
+    "random_mode",
+    is_flag=True,
+    help="Apply a random DSP effect chain to each candidate file.",
+)
+@click.option("--steps", type=int, default=None, help="Fixed number of random steps per file.")
+@click.option("--min-fx", type=int, default=1, help="Minimum random effects per file.")
+@click.option("--max-fx", type=int, default=3, help="Maximum random effects per file.")
+@click.option("--seed", type=int, default=None, help="Random seed for reproducible batch runs.")
+@click.option(
+    "--extract",
+    "extract_first",
+    is_flag=True,
+    help="Extract candidate samples from each input before applying effects.",
+)
+@click.option("--multi-sample", is_flag=True, help="Extract multiple samples per input file.")
+@click.option("--min-samples", type=int, default=1, help="Minimum extracted samples per file.")
+@click.option("--max-samples", type=int, default=5, help="Maximum extracted samples per file.")
+@click.option("--min-duration", type=float, default=1.0, help="Min extracted duration (s).")
+@click.option("--max-duration", type=float, default=8.0, help="Max extracted duration (s).")
+@click.option(
+    "--naming",
+    type=click.Choice(["descriptive", "sequential", "source"]),
+    default="descriptive",
+    help="Output filename strategy.",
+)
+@click.option(
+    "--group-by",
+    type=click.Choice(["none", "type", "album"]),
+    default="none",
+    help="Optional output subdirectory grouping.",
+)
+@click.option("--workers", type=int, default=0, help="Parallel worker count (0 = auto).")
+@click.option(
+    "--max-total-samples",
+    type=int,
+    default=0,
+    help="Global cap on output samples across the run (0 = unlimited).",
+)
+@click.option("--overwrite", is_flag=True, help="Overwrite existing output files.")
+@click.option("--dry-run", is_flag=True, help="Preview planned outputs without processing.")
+@click.option(
+    "--tag/--no-tag",
+    default=True,
+    help="Embed ID3v2.4 metadata and DSP chain provenance into WAV outputs.",
+)
+@click.option(
+    "--smpl/--no-smpl",
+    default=True,
+    help="Embed RIFF 'smpl' loop chunk into WAV outputs.",
+)
+def cmd_batch(
+    input_path,
+    output_dir,
+    recursive,
+    chain,
+    random_mode,
+    steps,
+    min_fx,
+    max_fx,
+    seed,
+    extract_first,
+    multi_sample,
+    min_samples,
+    max_samples,
+    min_duration,
+    max_duration,
+    naming,
+    group_by,
+    workers,
+    max_total_samples,
+    overwrite,
+    dry_run,
+    tag,
+    smpl,
+):
+    """Batch-process audio files with a predefined DSP chain or random effects."""
+    from .batch import BatchConfig, parse_chain_spec, run_batch
+    from .dsp_modules.extract import ExtractConfig
+
+    if chain and random_mode:
+        raise click.UsageError("Use either --chain or --random, not both.")
+
+    try:
+        parsed_chain = parse_chain_spec(chain) if chain else ()
+        batch_cfg = BatchConfig(
+            output_dir=Path(output_dir),
+            recursive=recursive,
+            naming_strategy=naming,
+            group_by=group_by,
+            overwrite=overwrite,
+            dry_run=dry_run,
+            workers=workers,
+            max_total_samples=max_total_samples,
+            extract_first=extract_first,
+            extract_config=ExtractConfig(
+                multi_sample=multi_sample,
+                min_samples=min_samples,
+                max_samples=max_samples,
+                min_duration=min_duration,
+                max_duration=max_duration,
+            ),
+            tag_outputs=tag,
+            write_smpl=smpl,
+            chain=parsed_chain,
+            random_mode=random_mode,
+            steps=steps,
+            min_fx=min_fx,
+            max_fx=max_fx,
+            seed=seed,
+        )
+        results = run_batch(input_path, batch_cfg)
+    except DSP_RUN_EXCEPTIONS as exc:
+        echo(f"Error during batch processing: {exc}", err=True)
+        raise SystemExit(1) from exc
+
+    processed_count = sum(len(r.output_paths) for r in results if r.status == "processed")
+    failed_count = sum(1 for r in results if r.status == "failed")
+    echo(
+        f"Batch complete: {len(results)} input(s), {processed_count} output(s), {failed_count} failed."
+    )
+    if failed_count > 0:
+        raise SystemExit(1)

@@ -1,10 +1,11 @@
 """DSP module for Morphfilter."""
 
-import os
+from pathlib import Path
 
 import numpy as np
-import scipy.fft as fft
+from scipy import fft
 
+from ..logger import echo
 from .envelopes import parse_envelope
 from .io import read_audio, write_audio
 
@@ -55,10 +56,10 @@ def morph_filter(
     half_fft = fft_size // 2
 
     def load_filter_curve(file_path):
-        if file_path is None or not os.path.exists(file_path):
+        if file_path is None or not Path(file_path).exists():
             return np.zeros(half_fft + 1, dtype=np.float32)
         try:
-            with open(file_path, "r") as f:
+            with Path(file_path).open() as f:
                 content = f.read().replace(",", " ").split()
                 values = [float(v) for v in content]
             if len(values) == 0:
@@ -66,9 +67,10 @@ def morph_filter(
             x_in = np.linspace(0.0, 1.0, len(values))
             x_out = np.linspace(0.0, 1.0, half_fft + 1)
             return np.interp(x_out, x_in, values).astype(np.float32)
-        except Exception as e:
-            print(
-                f"Warning: Failed to load filter file {file_path}: {e}. Using flat 0dB."
+        except (OSError, ValueError) as e:
+            echo(
+                f"Warning: Failed to load filter file {file_path}: {e}. Using flat 0dB.",
+                err=True,
             )
             return np.zeros(half_fft + 1, dtype=np.float32)
 

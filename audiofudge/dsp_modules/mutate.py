@@ -1,7 +1,7 @@
 """DSP module for Mutate."""
 
 import numpy as np
-import scipy.fft as fft
+from scipy import fft
 
 from . import windows
 from .envelopes import parse_envelope

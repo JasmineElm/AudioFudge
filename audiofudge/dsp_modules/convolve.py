@@ -1,8 +1,8 @@
 """DSP module for Convolve."""
 
 import numpy as np
-import scipy.fft as fft
 import scipy.signal
+from scipy import fft
 
 from . import windows
 from .io import read_audio, write_audio

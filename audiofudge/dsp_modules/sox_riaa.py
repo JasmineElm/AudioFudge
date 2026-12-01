@@ -12,7 +12,7 @@ def sox_riaa(in_path, out_path):
     """
 
     data, sr = read_audio(in_path)
-    nsamples, nchans = data.shape
+    _nsamples, nchans = data.shape
 
     x_sr = [44100, 48000, 88200, 96000, 192000]
     z0_vals = [-0.2014898, -0.1766069, -0.1168735, -0.1141486, -0.1040610965]

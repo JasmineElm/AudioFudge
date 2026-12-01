@@ -31,7 +31,7 @@ def quantize_spectrum_stft(
     hop_length = int(hop_length)
 
     # Compute STFT
-    freqs, times, Zxx = stft(
+    freqs, _times, Zxx = stft(
         data, fs=sample_rate, nperseg=frame_length, noverlap=frame_length - hop_length
     )
     magnitudes = np.abs(Zxx)

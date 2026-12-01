@@ -1,6 +1,6 @@
 """DSP module for Image2Sound2Image."""
 
-import os
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
@@ -16,7 +16,7 @@ def image2sound2image(in_path, out_path, samplerate=44100):
     If the input is an image file, it converts it to a WAV audio file.
     """
 
-    in_ext = os.path.splitext(in_path)[1].lower()
+    in_ext = Path(in_path).suffix.lower()
 
     if in_ext in (".png", ".jpg", ".jpeg", ".bmp", ".tiff", ".gif"):
         # Image -> Sound
@@ -36,7 +36,7 @@ def image2sound2image(in_path, out_path, samplerate=44100):
         write_audio(out_path, result[:, np.newaxis], samplerate)
     else:
         # Sound -> Image
-        data, sr = read_audio(in_path)
+        data, _sr = read_audio(in_path)
         # Convert to mono if multi-channel
         if data.shape[1] > 1:
             smp = np.mean(data, axis=1)
@@ -44,13 +44,13 @@ def image2sound2image(in_path, out_path, samplerate=44100):
             smp = data[:, 0]
 
         # Pad or truncate to a perfect square length n^2 where n is even
-        L = len(smp)
-        n = int(np.ceil(np.sqrt(L)))
+        sample_count = len(smp)
+        n = int(np.ceil(np.sqrt(sample_count)))
         if n % 2 != 0:
             n += 1
         target_len = n * n
-        if L < target_len:
-            smp = np.pad(smp, (0, target_len - L), mode="constant")
+        if sample_count < target_len:
+            smp = np.pad(smp, (0, target_len - sample_count), mode="constant")
         else:
             smp = smp[:target_len]
 

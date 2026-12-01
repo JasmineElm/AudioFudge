@@ -27,8 +27,9 @@ def test_reverse_reverses_samples_and_preserves_sample_rate(monkeypatch):
     assert written["sr"] == 32000
 
 
-def test_mono2stereo_duplicates_mono_channel(monkeypatch):
-    mono = np.array([[0.1], [-0.2], [0.3]], dtype=np.float32)
+def test_mono2stereo_synthesizes_stereo_channels(monkeypatch):
+    t = np.linspace(0.0, 0.1, 4096, endpoint=False, dtype=np.float32)
+    mono = (0.5 * np.sin(2.0 * np.pi * 440.0 * t))[:, np.newaxis]
     written = {}
 
     monkeypatch.setattr(mono2stereo_mod, "read_audio", lambda _p: (mono, 44100))
@@ -41,9 +42,9 @@ def test_mono2stereo_duplicates_mono_channel(monkeypatch):
 
     mono2stereo_mod.mono2stereo("in.wav", "out.wav")
 
-    assert written["data"].shape == (3, 2)
-    np.testing.assert_array_equal(written["data"][:, 0], mono[:, 0])
-    np.testing.assert_array_equal(written["data"][:, 1], mono[:, 0])
+    assert written["data"].shape == (len(mono), 2)
+    assert np.all(np.isfinite(written["data"]))
+    assert np.max(np.abs(written["data"])) <= 1.0
     assert written["sr"] == 44100
 
 

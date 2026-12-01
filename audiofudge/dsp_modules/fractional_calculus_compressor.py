@@ -75,9 +75,6 @@ def fractional_compressor(
     ratio_env = parse_envelope(ratio, n_samples, default_val=4.0)
     glow_env = parse_envelope(glow, n_samples, default_val=1.0)
 
-    # Convert threshold to linear
-    # threshold_linear = 10 ** (threshold / 20.0)
-
     # Compute envelope using fractional derivative
     abs_signal = np.abs(data)
     envelope = fractional_derivative(abs_signal, alpha, h=1.0 / sample_rate)

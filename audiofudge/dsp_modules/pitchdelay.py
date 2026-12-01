@@ -41,8 +41,7 @@ def pitch_delay(
         in_sample = data[i]
 
         delay_time = time_sec * sr
-        if loop_depth < 0.01:
-            loop_depth = 0.01
+        loop_depth = max(loop_depth, 0.01)
 
         ramp_out_a += ramp_increment
         ramp_out_b = ramp_out_a + (delay_time * loop_depth)
@@ -65,11 +64,11 @@ def pitch_delay(
         delay_time_a = delay_time - ramp_out_a + 2.0
         delay_time_b = delay_time - ramp_out_b + 2.0
 
-        def read_delay(delay_val):
+        def read_delay(delay_val: float, current_write_pos: int) -> float:
             delay_long = int(np.floor(delay_val))
             frac = delay_val - delay_long
             frac_l = 1.0 - frac
-            r_pos = (write_pos - delay_long) & mask
+            r_pos = (current_write_pos - delay_long) & mask
 
             idx_y0 = (r_pos - 1) & mask
             idx_y1 = (r_pos + 0) & mask
@@ -84,8 +83,8 @@ def pitch_delay(
                 delay_buffer[idx_y3],
             )
 
-        output_a = read_delay(delay_time_a)
-        output_b = read_delay(delay_time_b)
+        output_a = read_delay(delay_time_a, write_pos)
+        output_b = read_delay(delay_time_b, write_pos)
 
         tri_a = get_triangle_val(phase_a)
         tri_b = get_triangle_val(phase_b)

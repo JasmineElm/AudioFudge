@@ -1,4 +1,4 @@
-import os
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -26,18 +26,12 @@ def test_audio_format_io(ext, tmp_path):
     test_file = str(tmp_path / f"test_audio{ext}")
 
     # Test writing
-    try:
-        write_audio(test_file, data, sr)
-    except Exception as e:
-        pytest.fail(f"write_audio failed for format {ext} with error: {e}")
+    write_audio(test_file, data, sr)
 
-    assert os.path.exists(test_file), f"File {test_file} was not created"
+    assert Path(test_file).exists(), f"File {test_file} was not created"
 
     # Test reading
-    try:
-        read_data, read_sr = read_audio(test_file)
-    except Exception as e:
-        pytest.fail(f"read_audio failed for format {ext} with error: {e}")
+    read_data, read_sr = read_audio(test_file)
 
     assert read_sr == sr, "Sample rate mismatch"
     assert read_data.shape == data.shape, "Shape mismatch"

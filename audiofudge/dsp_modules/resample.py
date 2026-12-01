@@ -15,7 +15,7 @@ def resample(in_path, out_path, target_sr=44100, bit_depth=None):
 
     # Perform actual resampling if target_sr is different from input sample rate
     if target_sr is not None and target_sr != sr:
-        num_samples = int(round(len(data) * target_sr / sr))
+        num_samples = round(len(data) * target_sr / sr)
         if num_samples > 0:
             data = scipy.signal.resample(data, num_samples, axis=0).astype(np.float32)
         sr = target_sr

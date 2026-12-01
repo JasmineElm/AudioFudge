@@ -8,7 +8,7 @@ from click.testing import CliRunner
 
 from audiofudge import cli as cli_module
 
-RUN_DSP = getattr(cli_module, "_run_dsp")
+RUN_DSP = cli_module._run_dsp
 
 
 def test_run_dsp_success_emits_success():
@@ -40,7 +40,7 @@ def test_run_dsp_unknown_exception_is_not_swallowed():
 
 def test_run_dsp_verbose_emits_missing_input(monkeypatch, capsys):
     monkeypatch.setenv("AUDIOFUDGE_VERBOSE", "1")
-    monkeypatch.setattr(cli_module.os.path, "exists", lambda _: False)
+    monkeypatch.setattr(cli_module.Path, "exists", lambda _self: False)
 
     RUN_DSP("demo", lambda **_: None, in_path="missing.wav", out_path="out.wav")
     captured = capsys.readouterr()
@@ -52,9 +52,9 @@ def test_run_dsp_verbose_emits_output_created(monkeypatch, capsys):
     monkeypatch.setenv("AUDIOFUDGE_VERBOSE", "1")
 
     def fake_exists(path):
-        return path in {"in.wav", "out.wav"}
+        return str(path) in {"in.wav", "out.wav"}
 
-    monkeypatch.setattr(cli_module.os.path, "exists", fake_exists)
+    monkeypatch.setattr(cli_module.Path, "exists", fake_exists)
 
     RUN_DSP("demo", lambda **_: None, in_path="in.wav", out_path="out.wav")
     captured = capsys.readouterr()

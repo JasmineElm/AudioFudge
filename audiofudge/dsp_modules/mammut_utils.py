@@ -1,6 +1,7 @@
 """DSP module for Mammut Utils."""
 
 import numpy as np
+
 from .utils import normalize_audio
 
 

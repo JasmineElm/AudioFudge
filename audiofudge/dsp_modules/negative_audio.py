@@ -1,6 +1,6 @@
 """DSP module for Negative Audio."""
 
-import os
+from pathlib import Path
 
 import numpy as np
 from scipy.signal import butter, sosfiltfilt
@@ -89,7 +89,7 @@ def main():
     compressed_output_file = "compressed_output.wav"
 
     # Load input WAV
-    if not os.path.exists(input_file):
+    if not Path(input_file).exists():
         return
     input_signal, fs = read_audio(input_file)
     if len(input_signal.shape) > 1:
@@ -100,7 +100,7 @@ def main():
     negative_signal = _create_negative_waveform_core(input_signal)
 
     # Apply sidechain compression using negative signal as control
-    compressed_signal, gain_signal, control_signal = sidechain_compressor(
+    compressed_signal, _gain_signal, _control_signal = sidechain_compressor(
         input_signal,
         negative_signal,
         fs,

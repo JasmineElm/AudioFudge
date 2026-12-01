@@ -1,4 +1,5 @@
 import inspect
+from pathlib import Path
 
 import pytest
 
@@ -14,26 +15,23 @@ for name in dir(dsp_modules):
             params = list(sig.parameters.values())
             if len(params) >= 2:
                 p1, p2 = params[0], params[1]
-                if p1.name in ("in_path", "input_file", "in_file") and p2.name in (
-                    "out_path",
-                    "output_file",
-                    "out_file",
+                if (
+                    p1.name in ("in_path", "input_file", "in_file")
+                    and p2.name in ("out_path", "output_file", "out_file")
+                    and p1.default == inspect.Parameter.empty
+                    and p2.default == inspect.Parameter.empty
                 ):
-                    if (
-                        p1.default == inspect.Parameter.empty
-                        and p2.default == inspect.Parameter.empty
-                    ):
-                        rest_have_defaults = all(
-                            p.default != inspect.Parameter.empty
-                            for p in params[2:]
-                            if p.kind
-                            not in (
-                                inspect.Parameter.VAR_POSITIONAL,
-                                inspect.Parameter.VAR_KEYWORD,
-                            )
+                    rest_have_defaults = all(
+                        p.default != inspect.Parameter.empty
+                        for p in params[2:]
+                        if p.kind
+                        not in (
+                            inspect.Parameter.VAR_POSITIONAL,
+                            inspect.Parameter.VAR_KEYWORD,
                         )
-                        if rest_have_defaults:
-                            STANDARD_FUNCS.append(obj)
+                    )
+                    if rest_have_defaults:
+                        STANDARD_FUNCS.append(obj)
 
 
 @pytest.mark.parametrize("dsp_func", STANDARD_FUNCS, ids=lambda f: f.__name__)
@@ -52,16 +50,10 @@ def test_dsp_smoke(dsp_func, mock_soundfile, tmp_path):
     # We must reset the mock call count for each parameterized run
     mock_soundfile.write.reset_mock()
 
-    # Some modules do complex things, so we wrap the call.
-    try:
-        dsp_func(in_path, out_path)
-    except Exception as e:
-        pytest.fail(f"{dsp_func.__name__} failed with {type(e).__name__}: {str(e)}")
-
-    import os
+    dsp_func(in_path, out_path)
 
     if dsp_func.__name__ == "image2sound2image":
-        assert os.path.exists(out_path), "image2sound2image did not write a PNG file."
+        assert Path(out_path).exists(), "image2sound2image did not write a PNG file."
     elif dsp_func.__name__ == "paulstretch":
         assert mock_soundfile.write.called, (
             "paulstretch did not write an output file via sf.write."

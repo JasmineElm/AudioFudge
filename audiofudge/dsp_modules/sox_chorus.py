@@ -11,7 +11,7 @@ def sox_chorus(in_path, out_path, delay_ms=15.0, depth_ms=3.0, speed=0.5):
     Multi-tap modulated delay chorus.
     """
     data, sr = read_audio(in_path)
-    nsamples, nchans = data.shape
+    nsamples, _nchans = data.shape
 
     d1_samples = (delay_ms / 1000.0) * sr
     depth1_samples = (depth_ms / 1000.0) * sr

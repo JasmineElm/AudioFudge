@@ -1,7 +1,7 @@
 """DSP module for Cdp Combine."""
 
 import numpy as np
-import scipy.fft as fft
+from scipy import fft
 
 from .io import read_audio, write_audio
 from .morphfilter import make_morphfilter_windows
@@ -12,7 +12,7 @@ def combine(in_path, target_path, out_path, mode="max", fft_size=1024):
     Combines spectral bands from two files bin-by-bin.
     """
     data1, sr = read_audio(in_path)
-    data2, sr2 = read_audio(target_path)
+    data2, _sr2 = read_audio(target_path)
 
     nsamples = min(len(data1), len(data2))
     num_chans = min(data1.shape[1], data2.shape[1])

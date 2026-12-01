@@ -1,93 +1,93 @@
-# ruff: noqa: E402
+from __future__ import annotations
 
-from typing import Any, Dict
+from typing import Any
 
-ALGORITHMS: Dict[str, Any] = {}
+ALGORITHMS: dict[str, Any] = {}
 
-from .amplitude import CONFIG as amplitude_config  # noqa: E402
-from .autofudge import CONFIG as autofudge_config  # noqa: E402
-from .binaural import CONFIG as binaural_config  # noqa: E402
-from .bubbler import CONFIG as bubbler_config  # noqa: E402
-from .cdp_blur import CONFIG as cdp_blur_config  # noqa: E402
-from .cdp_combine import CONFIG as cdp_combine_config  # noqa: E402
-from .cdp_distort import CONFIG as cdp_distort_config  # noqa: E402
-from .cdp_formants import CONFIG as cdp_formants_config  # noqa: E402
-from .cdp_texture import CONFIG as cdp_texture_config  # noqa: E402
-from .chebyshev import CONFIG as chebyshev_config  # noqa: E402
-from .clouds_beatcutter import CONFIG as clouds_beatcutter_config  # noqa: E402
-from .clouds_corrugator import CONFIG as clouds_corrugator_config  # noqa: E402
-from .clouds_diffuser import CONFIG as clouds_diffuser_config  # noqa: E402
-from .clouds_reverb import CONFIG as clouds_reverb_config  # noqa: E402
-from .compand import CONFIG as compand_config  # noqa: E402
-from .compressor import CONFIG as compressor_config  # noqa: E402
-from .convolve import CONFIG as convolve_config  # noqa: E402
-from .decimate import CONFIG as decimate_config  # noqa: E402
-from .delay import CONFIG as delay_config  # noqa: E402
-from .dynamics import CONFIG as dynamics_config  # noqa: E402
-from .fdn_reverb import CONFIG as fdn_reverb_config  # noqa: E402
-from .feedforward import CONFIG as feedforward_config  # noqa: E402
-from .fracture import CONFIG as fracture_config  # noqa: E402
-from .granular import CONFIG as granular_config  # noqa: E402
-from .image2sound2image import CONFIG as image2sound2image_config  # noqa: E402
-from .mammut import CONFIG as mammut_config  # noqa: E402
-from .mammut_combsplit import CONFIG as mammut_combsplit_config  # noqa: E402
-from .mammut_multiply import CONFIG as mammut_multiply_config  # noqa: E402
+from .amplitude import CONFIG as amplitude_config
+from .autofudge import CONFIG as autofudge_config
+from .binaural import CONFIG as binaural_config
+from .bubbler import CONFIG as bubbler_config
+from .cdp_blur import CONFIG as cdp_blur_config
+from .cdp_combine import CONFIG as cdp_combine_config
+from .cdp_distort import CONFIG as cdp_distort_config
+from .cdp_formants import CONFIG as cdp_formants_config
+from .cdp_texture import CONFIG as cdp_texture_config
+from .chebyshev import CONFIG as chebyshev_config
+from .clouds_beatcutter import CONFIG as clouds_beatcutter_config
+from .clouds_corrugator import CONFIG as clouds_corrugator_config
+from .clouds_diffuser import CONFIG as clouds_diffuser_config
+from .clouds_reverb import CONFIG as clouds_reverb_config
+from .compand import CONFIG as compand_config
+from .compressor import CONFIG as compressor_config
+from .convolve import CONFIG as convolve_config
+from .decimate import CONFIG as decimate_config
+from .delay import CONFIG as delay_config
+from .dynamics import CONFIG as dynamics_config
+from .fdn_reverb import CONFIG as fdn_reverb_config
+from .feedforward import CONFIG as feedforward_config
+from .fracture import CONFIG as fracture_config
+from .granular import CONFIG as granular_config
+from .image2sound2image import CONFIG as image2sound2image_config
+from .mammut import CONFIG as mammut_config
+from .mammut_combsplit import CONFIG as mammut_combsplit_config
+from .mammut_multiply import CONFIG as mammut_multiply_config
 from .mammut_split_real_imag import (
-    CONFIG as mammut_split_real_imag_config,  # noqa: E402
+    CONFIG as mammut_split_real_imag_config,
 )
-from .matrix import CONFIG as matrix_config  # noqa: E402
-from .mono2stereo import CONFIG as mono2stereo_config  # noqa: E402
-from .moog_ladder import CONFIG as moog_ladder_config  # noqa: E402
-from .moorer_reverb import CONFIG as moorer_reverb_config  # noqa: E402
-from .morphfilter import CONFIG as morphfilter_config  # noqa: E402
-from .multiband_distortion import CONFIG as multiband_distortion_config  # noqa: E402
-from .mutate import CONFIG as mutate_config  # noqa: E402
-from .paulstretch import CONFIG as paulstretch_config  # noqa: E402
-from .pitchdelay import CONFIG as pitchdelay_config  # noqa: E402
-from .pitchshift import CONFIG as pitchshift_config  # noqa: E402
-from .pvoc import CONFIG as pvoc_config  # noqa: E402
-from .recombine import CONFIG as recombine_config  # noqa: E402
-from .resample import CONFIG as resample_config  # noqa: E402
-from .reverse import CONFIG as reverse_config  # noqa: E402
-from .ringmod import CONFIG as ringmod_config  # noqa: E402
-from .sox_allpass import CONFIG as sox_allpass_config  # noqa: E402
-from .sox_bandpass import CONFIG as sox_bandpass_config  # noqa: E402
-from .sox_bandreject import CONFIG as sox_bandreject_config  # noqa: E402
-from .sox_bass import CONFIG as sox_bass_config  # noqa: E402
-from .sox_biquad import CONFIG as sox_biquad_config  # noqa: E402
-from .sox_chorus import CONFIG as sox_chorus_config  # noqa: E402
-from .sox_contrast import CONFIG as sox_contrast_config  # noqa: E402
-from .sox_dcshift import CONFIG as sox_dcshift_config  # noqa: E402
-from .sox_deemph import CONFIG as sox_deemph_config  # noqa: E402
-from .sox_echo import CONFIG as sox_echo_config  # noqa: E402
-from .sox_echoes import CONFIG as sox_echoes_config  # noqa: E402
-from .sox_equalizer import CONFIG as sox_equalizer_config  # noqa: E402
-from .sox_fade import CONFIG as sox_fade_config  # noqa: E402
-from .sox_flanger import CONFIG as sox_flanger_config  # noqa: E402
-from .sox_highpass import CONFIG as sox_highpass_config  # noqa: E402
-from .sox_hilbert import CONFIG as sox_hilbert_config  # noqa: E402
-from .sox_lowpass import CONFIG as sox_lowpass_config  # noqa: E402
-from .sox_mcompand import CONFIG as sox_mcompand_config  # noqa: E402
-from .sox_noiseprof import CONFIG as sox_noiseprof_config  # noqa: E402
-from .sox_noisered import CONFIG as sox_noisered_config  # noqa: E402
-from .sox_oops import CONFIG as sox_oops_config  # noqa: E402
-from .sox_overdrive import CONFIG as sox_overdrive_config  # noqa: E402
-from .sox_pad import CONFIG as sox_pad_config  # noqa: E402
-from .sox_phaser import CONFIG as sox_phaser_config  # noqa: E402
-from .sox_repeat import CONFIG as sox_repeat_config  # noqa: E402
-from .sox_reverb import CONFIG as sox_reverb_config  # noqa: E402
-from .sox_riaa import CONFIG as sox_riaa_config  # noqa: E402
-from .sox_silence import CONFIG as sox_silence_config  # noqa: E402
-from .sox_sinc import CONFIG as sox_sinc_config  # noqa: E402
-from .sox_speed import CONFIG as sox_speed_config  # noqa: E402
-from .sox_treble import CONFIG as sox_treble_config  # noqa: E402
-from .sox_tremolo import CONFIG as sox_tremolo_config  # noqa: E402
-from .sox_trim import CONFIG as sox_trim_config  # noqa: E402
-from .stereo2mono import CONFIG as stereo2mono_config  # noqa: E402
-from .stereo_width import CONFIG as stereo_width_config  # noqa: E402
-from .stitch import CONFIG as stitch_config  # noqa: E402
-from .tape_delay import CONFIG as tape_delay_config  # noqa: E402
-from .waveshaper import CONFIG as waveshaper_config  # noqa: E402
+from .matrix import CONFIG as matrix_config
+from .mono2stereo import CONFIG as mono2stereo_config
+from .moog_ladder import CONFIG as moog_ladder_config
+from .moorer_reverb import CONFIG as moorer_reverb_config
+from .morphfilter import CONFIG as morphfilter_config
+from .multiband_distortion import CONFIG as multiband_distortion_config
+from .mutate import CONFIG as mutate_config
+from .paulstretch import CONFIG as paulstretch_config
+from .pitchdelay import CONFIG as pitchdelay_config
+from .pitchshift import CONFIG as pitchshift_config
+from .pvoc import CONFIG as pvoc_config
+from .recombine import CONFIG as recombine_config
+from .resample import CONFIG as resample_config
+from .reverse import CONFIG as reverse_config
+from .ringmod import CONFIG as ringmod_config
+from .sox_allpass import CONFIG as sox_allpass_config
+from .sox_bandpass import CONFIG as sox_bandpass_config
+from .sox_bandreject import CONFIG as sox_bandreject_config
+from .sox_bass import CONFIG as sox_bass_config
+from .sox_biquad import CONFIG as sox_biquad_config
+from .sox_chorus import CONFIG as sox_chorus_config
+from .sox_contrast import CONFIG as sox_contrast_config
+from .sox_dcshift import CONFIG as sox_dcshift_config
+from .sox_deemph import CONFIG as sox_deemph_config
+from .sox_echo import CONFIG as sox_echo_config
+from .sox_echoes import CONFIG as sox_echoes_config
+from .sox_equalizer import CONFIG as sox_equalizer_config
+from .sox_fade import CONFIG as sox_fade_config
+from .sox_flanger import CONFIG as sox_flanger_config
+from .sox_highpass import CONFIG as sox_highpass_config
+from .sox_hilbert import CONFIG as sox_hilbert_config
+from .sox_lowpass import CONFIG as sox_lowpass_config
+from .sox_mcompand import CONFIG as sox_mcompand_config
+from .sox_noiseprof import CONFIG as sox_noiseprof_config
+from .sox_noisered import CONFIG as sox_noisered_config
+from .sox_oops import CONFIG as sox_oops_config
+from .sox_overdrive import CONFIG as sox_overdrive_config
+from .sox_pad import CONFIG as sox_pad_config
+from .sox_phaser import CONFIG as sox_phaser_config
+from .sox_repeat import CONFIG as sox_repeat_config
+from .sox_reverb import CONFIG as sox_reverb_config
+from .sox_riaa import CONFIG as sox_riaa_config
+from .sox_silence import CONFIG as sox_silence_config
+from .sox_sinc import CONFIG as sox_sinc_config
+from .sox_speed import CONFIG as sox_speed_config
+from .sox_treble import CONFIG as sox_treble_config
+from .sox_tremolo import CONFIG as sox_tremolo_config
+from .sox_trim import CONFIG as sox_trim_config
+from .stereo2mono import CONFIG as stereo2mono_config
+from .stereo_width import CONFIG as stereo_width_config
+from .stitch import CONFIG as stitch_config
+from .tape_delay import CONFIG as tape_delay_config
+from .waveshaper import CONFIG as waveshaper_config
 
 ALGORITHMS["pvoc"] = pvoc_config
 ALGORITHMS["binaural"] = binaural_config
@@ -172,31 +172,31 @@ ALGORITHMS["clouds_beatcutter"] = clouds_beatcutter_config
 ALGORITHMS["clouds_diffuser"] = clouds_diffuser_config
 ALGORITHMS["clouds_corrugator"] = clouds_corrugator_config
 
-from .auto_tune import CONFIG as auto_tune_config  # noqa: E402
+from .auto_tune import CONFIG as auto_tune_config
 from .fractional_calculus_compressor import (
     CONFIG as fractional_calculus_compressor_config,
-)  # noqa: E402
-from .frequency_splicer import CONFIG as frequency_splicer_config  # noqa: E402
-from .glitch import CONFIG as glitch_config  # noqa: E402
-from .lofi import CONFIG as lofi_config  # noqa: E402
-from .melt_spectrum import CONFIG as melt_spectrum_config  # noqa: E402
-from .negative_audio import CONFIG as negative_audio_config  # noqa: E402
-from .pitch_drift import CONFIG as pitch_drift_config  # noqa: E402
-from .pitch_flutter import CONFIG as pitch_flutter_config  # noqa: E402
+)
+from .frequency_splicer import CONFIG as frequency_splicer_config
+from .glitch import CONFIG as glitch_config
+from .lofi import CONFIG as lofi_config
+from .melt_spectrum import CONFIG as melt_spectrum_config
+from .negative_audio import CONFIG as negative_audio_config
+from .pitch_drift import CONFIG as pitch_drift_config
+from .pitch_flutter import CONFIG as pitch_flutter_config
 from .sitar_sympathetic_resonance import (
-    CONFIG as sitar_sympathetic_resonance_config,  # noqa: E402
+    CONFIG as sitar_sympathetic_resonance_config,
 )
 from .spectral_flow_compressor import (
-    CONFIG as spectral_flow_compressor_config,  # noqa: E402
+    CONFIG as spectral_flow_compressor_config,
 )
-from .spectral_quantization import CONFIG as spectral_quantization_config  # noqa: E402
-from .tape_saturation import CONFIG as tape_saturation_config  # noqa: E402
-from .temporal_gravity_warp import CONFIG as temporal_gravity_warp_config  # noqa: E402
-from .time_slice import CONFIG as time_slice_config  # noqa: E402
+from .spectral_quantization import CONFIG as spectral_quantization_config
+from .tape_saturation import CONFIG as tape_saturation_config
+from .temporal_gravity_warp import CONFIG as temporal_gravity_warp_config
+from .time_slice import CONFIG as time_slice_config
 from .topological_dynamics_compressor import (
     CONFIG as topological_dynamics_compressor_config,
-)  # noqa: E402
-from .variable_quantizer import CONFIG as variable_quantizer_config  # noqa: E402
+)
+from .variable_quantizer import CONFIG as variable_quantizer_config
 
 ALGORITHMS["auto_tune"] = auto_tune_config
 ALGORITHMS["fractional_calculus_compressor"] = fractional_calculus_compressor_config
@@ -215,7 +215,7 @@ ALGORITHMS["temporal_gravity_warp"] = temporal_gravity_warp_config
 ALGORITHMS["time_slice"] = time_slice_config
 ALGORITHMS["topological_dynamics_compressor"] = topological_dynamics_compressor_config
 ALGORITHMS["variable_quantizer"] = variable_quantizer_config
-from .crusher import CONFIG as crusher_config  # noqa: E402
+from .crusher import CONFIG as crusher_config
 
 ALGORITHMS["crusher"] = crusher_config
 
@@ -265,34 +265,45 @@ from .log_freq import CONFIG as log_freq_config
 ALGORITHMS["log_freq"] = log_freq_config
 
 from .smear import CONFIG as smear_config
+
 ALGORITHMS["smear"] = smear_config
 
 from .tarnish import CONFIG as tarnish_config
+
 ALGORITHMS["tarnish"] = tarnish_config
 
 from .mindmachine import CONFIG as mindmachine_config
+
 ALGORITHMS["mindmachine"] = mindmachine_config
 
 from .extrapolate import CONFIG as extrapolate_config
+
 ALGORITHMS["extrapolate"] = extrapolate_config
 
 from .shrink import CONFIG as shrink_config
+
 ALGORITHMS["shrink"] = shrink_config
 
 from .percussion import CONFIG as percussion_config
+
 ALGORITHMS["percussion"] = percussion_config
 
 from .zoom import CONFIG as zoom_config
+
 ALGORITHMS["zoom"] = zoom_config
 
 from .contrast import CONFIG as contrast_config
+
 ALGORITHMS["contrast"] = contrast_config
 
 from .spectral_convolve import CONFIG as spectral_convolve_config
+
 ALGORITHMS["spectral_convolve"] = spectral_convolve_config
 
 from .spectral_envelope import CONFIG as spectral_envelope_config
+
 ALGORITHMS["spectral_envelope"] = spectral_envelope_config
 
 from .mono2stereo import CONFIG as mono2stereo_config
+
 ALGORITHMS["mono2stereo"] = mono2stereo_config

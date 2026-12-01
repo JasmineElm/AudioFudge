@@ -38,8 +38,7 @@ def cepstral_liftering(
     hop_size = int(hop_size)
     lifter_cutoff = int(lifter_cutoff)
 
-    if len(data) < window_size:
-        window_size = len(data)
+    window_size = min(window_size, len(data))
 
     noverlap = window_size - hop_size
     if noverlap >= window_size:
@@ -49,7 +48,7 @@ def cepstral_liftering(
 
     def process_channel(chan_data: np.ndarray) -> np.ndarray:
         # STFT
-        freqs, times, Zxx = signal.stft(
+        _freqs, _times, Zxx = signal.stft(
             chan_data, fs=sample_rate, nperseg=window_size, noverlap=noverlap
         )
         magnitudes = np.abs(Zxx)
@@ -63,7 +62,7 @@ def cepstral_liftering(
 
         # Create Lifter (window in quefrency domain)
         lifter = np.zeros_like(cepstrum)
-        
+
         # Ensure cutoff doesn't exceed window size // 2
         cutoff = min(lifter_cutoff, window_size // 2)
 
@@ -83,7 +82,7 @@ def cepstral_liftering(
 
         # Go back to frequency domain (log magnitude)
         liftered_log_mag = np.fft.rfft(liftered_cepstrum, n=window_size, axis=0)
-        
+
         # We only need up to the original n_freqs
         n_freqs = magnitudes.shape[0]
         liftered_log_mag = liftered_log_mag[:n_freqs, :]
@@ -98,7 +97,7 @@ def cepstral_liftering(
         _, output = signal.istft(
             Zxx_new, fs=sample_rate, nperseg=window_size, noverlap=noverlap
         )
-        
+
         return output[: len(chan_data)]
 
     # Process all channels
@@ -117,7 +116,7 @@ def cepstral_liftering(
     # Write WAV
     if len(processed.shape) == 1:
         processed = processed.reshape(-1, 1)
-        
+
     write_audio(out_path, processed, sample_rate)
 
 

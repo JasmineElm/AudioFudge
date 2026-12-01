@@ -1,20 +1,33 @@
-import os
 import re
 import shlex
+import shutil
 import subprocess
+import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
 import soundfile as sf
 
-DOC_PATH = os.path.join(os.path.dirname(__file__), "..", "docs", "functions.md")
+DOC_PATH = Path(__file__).parent.parent / "docs" / "functions.md"
+
+
+def _resolve_af_executable() -> str:
+    """Resolve the `af` CLI executable from the active environment."""
+    candidate = Path(sys.executable).parent / "af"
+    if candidate.exists():
+        return str(candidate)
+    found = shutil.which("af")
+    if found is not None:
+        return found
+    return "./.venv/bin/af"
 
 
 def extract_examples():
-    if not os.path.exists(DOC_PATH):
+    if not DOC_PATH.exists():
         return []
 
-    with open(DOC_PATH, "r") as f:
+    with DOC_PATH.open() as f:
         content = f.read()
 
     examples = []
@@ -47,18 +60,13 @@ def input_wav(tmp_path_factory):
 def test_example_usage(command, input_wav, tmp_path):
     cmd_parts = shlex.split(command)
 
+    af_executable = _resolve_af_executable()
     new_cmd = []
     for part in cmd_parts:
         if part == "af":
-            new_cmd.append("./venv/bin/af")
-        elif (
-            part.endswith(".wav")
-            or part.endswith(".aif")
-            or part.endswith(".flac")
-            or part.endswith(".txt")
-            or part.endswith(".png")
-        ):
-            filepath = tmp_path / os.path.basename(part)
+            new_cmd.append(af_executable)
+        elif part.endswith((".wav", ".aif", ".flac", ".txt", ".png")):
+            filepath = tmp_path / Path(part).name
             # Create a valid file for all positional arguments to satisfy input requirements
             if not filepath.exists():
                 if part.endswith(".txt"):
@@ -69,8 +77,6 @@ def test_example_usage(command, input_wav, tmp_path):
                     img = Image.new("RGB", (10, 10), color="black")
                     img.save(filepath)
                 else:
-                    import shutil
-
                     shutil.copy(input_wav, filepath)
             new_cmd.append(str(filepath))
         elif "audio_file" in part and ".wav" in part:
@@ -87,7 +93,8 @@ def test_example_usage(command, input_wav, tmp_path):
         new_cmd,
         capture_output=True,
         text=True,
-        cwd=os.path.join(os.path.dirname(__file__), ".."),
+        check=False,
+        cwd=Path(__file__).parent.parent,
     )
 
     assert result.returncode == 0, (

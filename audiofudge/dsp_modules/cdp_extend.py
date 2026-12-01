@@ -29,9 +29,8 @@ def cdp_extend(
 
     # Calculate how many times each grain should be repeated on average
     # to achieve the target stretch factor.
-    repeats_per_grain = int(round(factor))
-    if repeats_per_grain < 1:
-        repeats_per_grain = 1
+    repeats_per_grain = round(factor)
+    repeats_per_grain = max(repeats_per_grain, 1)
 
     out_chans = []
 

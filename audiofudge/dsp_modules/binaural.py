@@ -1,9 +1,10 @@
 """DSP module for Binaural."""
 
-import os
+from contextlib import suppress
+from pathlib import Path
 
 import numpy as np
-import scipy.fft as fft
+from scipy import fft
 
 from . import hrtf_data
 from .envelopes import parse_envelope
@@ -50,13 +51,11 @@ def binaural(
 
     # Trajectory parsing
     angles = []
-    if trajectory_path and os.path.exists(trajectory_path):
-        with open(trajectory_path, "r") as f:
+    if trajectory_path and Path(trajectory_path).exists():
+        with Path(trajectory_path).open() as f:
             for line in f:
-                try:
+                with suppress(ValueError):
                     angles.append(float(line.strip()))
-                except ValueError:
-                    pass
 
     num_blocks = (len(mono_data) + size_impulse - 1) // size_impulse
     angle_env = parse_envelope(angle, num_blocks, default_val=0.0)

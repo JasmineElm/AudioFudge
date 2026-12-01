@@ -28,7 +28,7 @@ def fdn_reverb(
     )
     if sr != 44100:
         scale_factor = sr / 44100.0
-        delay_lens = np.array([int(round(d * scale_factor)) for d in delay_lens])
+        delay_lens = np.array([round(d * scale_factor) for d in delay_lens])
 
     num_delay_lines = len(delay_lens)
 
@@ -62,7 +62,7 @@ def fdn_reverb(
     wet = float(wet_dry)
     dry = 1.0 - wet
 
-    import scipy.signal as signal
+    from scipy import signal
 
     out_data = np.zeros((nsamples, nchans), dtype=np.float64)
     beta = (1.0 - alpha) / (1.0 + alpha)

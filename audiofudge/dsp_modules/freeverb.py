@@ -41,6 +41,7 @@ def _process_comb(x, delay, feedback, damp1):
     a[delay] = -feedback * damp2
 
     import typing
+
     return typing.cast(np.ndarray, lfilter(b, a, x))
 
 
@@ -60,6 +61,7 @@ def _process_allpass(x, delay, feedback):
     a[delay] = -feedback
 
     import typing
+
     return typing.cast(np.ndarray, lfilter(b, a, x))
 
 

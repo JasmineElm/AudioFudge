@@ -1,7 +1,8 @@
-from typing import Any, Dict
+from __future__ import annotations
 
+from typing import Any
 
-CONFIG: Dict[str, Any] = {
+CONFIG: dict[str, Any] = {
     "title": "Sitar Sympathetic Resonance",
     "description": "Ported effect from sample code.",
     "module": "sitar_sympathetic_resonance",

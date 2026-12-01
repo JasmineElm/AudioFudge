@@ -71,7 +71,7 @@ def clouds_diffuser(in_path, out_path, size=4, coefficient=0.5, delay_ms=10.0):
         out_left = val_L
         out_right = val_R
     else:
-        for s in range(size):
+        for _ in range(size):
             stages_left.append(np.zeros(max_delay_samples, dtype=np.float32))
             stages_right.append(np.zeros(max_delay_samples, dtype=np.float32))
 

@@ -35,7 +35,7 @@ def waveshaper(
     mix accepts envelope values in 0..1 and crossfades dry/wet.
     """
     data, sr = read_audio(in_path)
-    nsamples, nchans = data.shape
+    nsamples, _nchans = data.shape
 
     drive_env = parse_envelope(drive, nsamples, default_val=1.0).astype(np.float32)
     # Keep drive positive and bounded for numerical stability.

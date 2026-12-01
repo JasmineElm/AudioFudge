@@ -1,6 +1,6 @@
 """DSP module for Feedforward."""
 
-from typing import Tuple, Union
+from __future__ import annotations
 
 import numpy as np
 
@@ -12,8 +12,8 @@ from .utils import normalize_audio
 def feedforward_delay(
     in_path: str,
     out_path: str,
-    delay_ms: Union[float, Tuple[str, float], str] = 10.0,
-    wet_dry: Union[float, Tuple[str, float], str] = 0.5,
+    delay_ms: float | tuple[str, float] | str = 10.0,
+    wet_dry: float | tuple[str, float] | str = 0.5,
     normalize: bool = False,
 ):
     """
@@ -22,7 +22,7 @@ def feedforward_delay(
     This effect is fully vectorized and loads the entire file into memory for speed.
     """
     data, sr = read_audio(in_path)
-    nsamples, nchans = data.shape
+    nsamples, _nchans = data.shape
 
     # Parse envelopes
     env_delay = parse_envelope(delay_ms, nsamples, default_val=10.0)

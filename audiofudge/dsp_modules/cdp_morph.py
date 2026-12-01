@@ -30,7 +30,7 @@ def cdp_morph(
 
     # Resample if needed
     if sr1 != sr2:
-        num_samples = int(round(len(data2) * sr1 / sr2))
+        num_samples = round(len(data2) * sr1 / sr2)
         if num_samples > 0:
             data2 = scipy.signal.resample(data2, num_samples, axis=0).astype(np.float32)
         sr2 = sr1
@@ -61,7 +61,7 @@ def cdp_morph(
         mag2 = np.abs(S2)
         phase2 = np.angle(S2)
 
-        num_bins, num_frames = mag1.shape
+        _num_bins, num_frames = mag1.shape
 
         # Interpolation weights from 0.0 to 1.0 over time
         t = np.linspace(0.0, 1.0, num_frames)

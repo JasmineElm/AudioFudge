@@ -1,6 +1,9 @@
 """DSP module for Granular."""
 
-from typing import Literal, Optional, Tuple, Union
+from __future__ import annotations
+
+from typing import Literal
+
 import numpy as np
 
 from .envelopes import parse_envelope
@@ -109,17 +112,17 @@ def _pan_and_mix_grain(
 def granular_synth(
     in_path: str,
     out_path: str,
-    grain_length_ms: Union[float, Tuple[str, float], str] = 50.0,
-    density: Union[float, Tuple[str, float], str] = 20.0,
-    jitter_ms: Union[float, Tuple[str, float], str] = 0.0,
+    grain_length_ms: float | tuple[str, float] | str = 50.0,
+    density: float | tuple[str, float] | str = 20.0,
+    jitter_ms: float | tuple[str, float] | str = 0.0,
     position_distribution: Literal["uniform", "gaussian"] = "uniform",
-    pitch_range: Union[float, Tuple[str, float], str] = 0.0,
-    time_stretch: Union[float, Tuple[str, float], str] = 1.0,
-    reverse_prob: Union[float, Tuple[str, float], str] = 0.0,
-    pan_spread: Union[float, Tuple[str, float], str] = 0.0,
+    pitch_range: float | tuple[str, float] | str = 0.0,
+    time_stretch: float | tuple[str, float] | str = 1.0,
+    reverse_prob: float | tuple[str, float] | str = 0.0,
+    pan_spread: float | tuple[str, float] | str = 0.0,
     cross_correlation: bool = False,
     normalize: bool = False,
-    output_length_s: Optional[float] = None,
+    output_length_s: float | None = None,
 ):
     data, sr = read_audio(in_path)
     nsamples, nchans = data.shape

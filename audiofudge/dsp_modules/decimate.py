@@ -24,10 +24,7 @@ def decimate(in_path, out_path, depth=16.0, folds=0.0):
         block_means = np.mean(reshaped, axis=1)
         data = np.repeat(block_means, avg_samples, axis=0)[:nsamples]
 
-    # Bit depth reduction (depth) using 16-bit masking
-    # short keep_bits_from_16( short input, int keepBits ) {
-    #   return (input & (-1 << (16-keepBits)));
-    # }
+    # Bit depth reduction (depth) using 16-bit masking to keep the top bits.
     bit_depth = np.clip(int(np.floor(depth)), 1, 16)
     mask_mix = depth - bit_depth
 

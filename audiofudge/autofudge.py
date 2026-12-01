@@ -1,9 +1,13 @@
+from __future__ import annotations
+
 import os
 import random
 import shutil
 import sys
 import tempfile
 from math import gcd
+from pathlib import Path
+from typing import Any
 
 import click
 import numpy as np
@@ -68,19 +72,164 @@ def get_eligible_algorithms(allowed_categories=None):
         # Skip algorithms requiring secondary files
         has_required_file = False
         for p in info.get("params", []):
-            if p["type"] == "file":
-                if p["name"] in (
-                    "filter_file",
-                    "target_file",
-                    "modulator_file",
-                    "multiply_file",
-                    "file_b",
-                ):
-                    has_required_file = True
-                    break
+            if p["type"] == "file" and p["name"] in (
+                "filter_file",
+                "target_file",
+                "modulator_file",
+                "multiply_file",
+                "file_b",
+            ):
+                has_required_file = True
+                break
         if not has_required_file:
             eligible[key] = info
     return eligible
+
+
+_INT_CHOICE_PARAMS = (
+    "fft_size",
+    "overlap",
+    "lifter_coeff",
+    "heads",
+    "target_bit_depth",
+)
+
+_FLOAT_PARAM_RANGES: dict[str, tuple[float, float]] = {
+    "stretch": (0.3, 3.0),
+    "stretch_ratio": (0.3, 3.0),
+    "stretch_exponent": (0.7, 1.5),
+    "shift": (-12.0, 12.0),
+    "pitch_shift": (-12.0, 12.0),
+    "feedback": (0.0, 85.0),
+    "gate_thresh": (-80.0, -15.0),
+    "gate_thresh_db": (-80.0, -15.0),
+    "threshold_db": (-80.0, -15.0),
+    "threshold_level": (0.0, 0.1),
+    "wobble_freq": (0.0, 10.0),
+    "wobble_amp": (0.0, 0.3),
+    "density": (5.0, 40.0),
+    "grain_dur": (0.05, 0.3),
+    "grain_size": (0.05, 0.3),
+    "grain_size_var": (0.0, 0.5),
+    "grain_start_var": (0.0, 0.5),
+    "time_var": (0.0, 0.5),
+    "pitch_var": (0.0, 0.5),
+    "pan_var": (0.0, 0.5),
+    "filter_freq": (300.0, 4000.0),
+    "resonance": (0.0, 80.0),
+    "width": (0.0, 2.0),
+    "phase_random": (0.0, 0.4),
+    "phase_scale": (0.5, 1.5),
+    "phase_shift": (0.0, 3.14159),
+    "blockswap_size": (0.0, 20.0),
+    "gain_multiplier": (0.8, 1.2),
+}
+
+_ENVELOPE_SHAPES = (
+    "sine",
+    "parabolic",
+    "linear_rise",
+    "linear_fall",
+    "random",
+    "flat",
+    "exponential_decay",
+    "exponential_rise",
+    "sigmoid",
+    "logarithmic",
+    "triangle",
+    "bounce",
+)
+
+_ENVELOPE_PARAM_RANGES: dict[str, tuple[float, float]] = {
+    "width": (0.0, 2.0),
+    "shift": (-12.0, 12.0),
+    "omega": (0.0, 1.0),
+    "morph": (0.0, 1.0),
+    "gain": (-18.0, 6.0),
+    "cutoff": (200.0, 4000.0),
+    "resonance": (0.0, 0.95),
+}
+
+
+def _randomize_choice_param(param_meta: dict[str, Any]) -> Any:
+    """Randomize a choice parameter."""
+    p_name = param_meta["name"]
+    val = random.choice(param_meta["choices"])
+    if p_name == "target_bit_depth" and val == "highest":
+        return None
+    if p_name in _INT_CHOICE_PARAMS and val is not None:
+        return int(val)
+    return val
+
+
+def _randomize_int_param(param_meta: dict[str, Any]) -> Any:
+    """Randomize an integer parameter."""
+    p_name = param_meta["name"]
+    if p_name in ("seed", "size_seed"):
+        return random.choice([None, random.randint(1, 1000)])
+    fixed_ranges = {
+        "swap_blocks": (0, 10),
+        "blockswap_swaps": (0, 100),
+        "dobler": (0, 1),
+    }
+    if p_name in fixed_ranges:
+        low, high = fixed_ranges[p_name]
+        return random.randint(low, high)
+    default_val = param_meta.get("default", 1)
+    if default_val >= 0:
+        return random.randint(max(1, int(default_val / 2)), int(default_val * 2) + 2)
+    return random.randint(int(default_val * 2) - 2, min(-1, int(default_val / 2)))
+
+
+def _randomize_float_param(param_meta: dict[str, Any]) -> float | None:
+    """Randomize a float parameter using musical ranges when known."""
+    p_name = param_meta["name"]
+    if p_name == "mirror_freq":
+        return random.choice([0.0, random.uniform(5000.0, 15000.0)])
+    if p_name in _FLOAT_PARAM_RANGES:
+        low, high = _FLOAT_PARAM_RANGES[p_name]
+        return random.uniform(low, high)
+    default_val = param_meta.get("default", 0.0)
+    if default_val is None:
+        return None
+    if default_val == 0.0:
+        return random.uniform(-1.0, 1.0)
+    return random.uniform(0.5 * default_val, 1.5 * default_val)
+
+
+def _randomize_str_param(param_meta: dict[str, Any]) -> Any:
+    """Randomize a string-typed parameter."""
+    p_name = param_meta["name"]
+    if p_name == "harmonics":
+        return [0.0] + [
+            float(random.randint(-60, -6)) for _ in range(random.randint(1, 5))
+        ]
+    if p_name == "high_band":
+        return random.choice([None, random.randint(10, 500)])
+    if p_name == "target_sr":
+        return random.choice([None, 44100, 48000, 22050])
+    return param_meta.get("default", "")
+
+
+def _randomize_envelope_param(param_meta: dict[str, Any]) -> tuple[str, float]:
+    """Randomize an envelope (shape, value) parameter tuple."""
+    shape = random.choice(_ENVELOPE_SHAPES)
+    p_name = param_meta["name"]
+    if p_name in _ENVELOPE_PARAM_RANGES:
+        low, high = _ENVELOPE_PARAM_RANGES[p_name]
+        return (shape, random.uniform(low, high))
+    return (shape, float(param_meta.get("default", 0.5)))
+
+
+_PARAM_RANDOMIZERS = {
+    "file": lambda _meta: "",
+    "bool": lambda _meta: random.choice([True, False]),
+    "choice": _randomize_choice_param,
+    "int": _randomize_int_param,
+    "float": _randomize_float_param,
+    "str": _randomize_str_param,
+    "envelope": _randomize_envelope_param,
+}
 
 
 def randomize_params(algo_key, params_meta):
@@ -89,157 +238,10 @@ def randomize_params(algo_key, params_meta):
     """
     args = {}
     for p in params_meta:
-        p_name = p["name"]
-        p_type = p["type"]
-        param_key = p.get("param_map", p_name)
-
-        if p_type == "file":
-            args[param_key] = ""
-            continue
-
-        if p_type == "bool":
-            args[param_key] = random.choice([True, False])
-
-        elif p_type == "choice":
-            val = random.choice(p["choices"])
-            if p_name == "target_bit_depth" and val == "highest":
-                val = None
-            elif (
-                p_name
-                in ("fft_size", "overlap", "lifter_coeff", "heads", "target_bit_depth")
-                and val is not None
-            ):
-                val = int(val)
-            args[param_key] = val
-
-        elif p_type == "int":
-            if p_name in ("seed", "size_seed"):
-                args[param_key] = random.choice([None, random.randint(1, 1000)])
-            elif p_name == "swap_blocks":
-                args[param_key] = random.randint(0, 10)
-            elif p_name == "blockswap_swaps":
-                args[param_key] = random.randint(0, 100)
-            elif p_name == "dobler":
-                args[param_key] = random.randint(0, 1)
-            else:
-                default_val = p.get("default", 1)
-                if default_val >= 0:
-                    args[param_key] = random.randint(
-                        max(1, int(default_val / 2)), int(default_val * 2) + 2
-                    )
-                else:
-                    args[param_key] = random.randint(
-                        int(default_val * 2) - 2, min(-1, int(default_val / 2))
-                    )
-
-        elif p_type == "float":
-            # Custom ranges for musical and safe results
-            if p_name in ("stretch", "stretch_ratio"):
-                args[param_key] = random.uniform(0.3, 3.0)
-            elif p_name == "stretch_exponent":
-                args[param_key] = random.uniform(0.7, 1.5)
-            elif p_name in ("shift", "pitch_shift"):
-                args[param_key] = random.uniform(-12.0, 12.0)
-            elif p_name == "feedback":
-                args[param_key] = random.uniform(0.0, 85.0)
-            elif p_name in ("gate_thresh", "gate_thresh_db", "threshold_db"):
-                args[param_key] = random.uniform(-80.0, -15.0)
-            elif p_name == "threshold_level":
-                args[param_key] = random.uniform(0.0, 0.1)
-            elif p_name == "wobble_freq":
-                args[param_key] = random.uniform(0.0, 10.0)
-            elif p_name == "wobble_amp":
-                args[param_key] = random.uniform(0.0, 0.3)
-            elif p_name == "density":
-                args[param_key] = random.uniform(5.0, 40.0)
-            elif p_name in ("grain_dur", "grain_size"):
-                args[param_key] = random.uniform(0.05, 0.3)
-            elif p_name in (
-                "grain_size_var",
-                "grain_start_var",
-                "time_var",
-                "pitch_var",
-                "pan_var",
-            ):
-                args[param_key] = random.uniform(0.0, 0.5)
-            elif p_name == "filter_freq":
-                args[param_key] = random.uniform(300.0, 4000.0)
-            elif p_name == "resonance":
-                args[param_key] = random.uniform(0.0, 80.0)
-            elif p_name == "width":
-                args[param_key] = random.uniform(0.0, 2.0)
-            elif p_name == "phase_random":
-                args[param_key] = random.uniform(0.0, 0.4)
-            elif p_name == "phase_scale":
-                args[param_key] = random.uniform(0.5, 1.5)
-            elif p_name == "phase_shift":
-                args[param_key] = random.uniform(0.0, 3.14159)
-            elif p_name == "mirror_freq":
-                args[param_key] = random.choice([0.0, random.uniform(5000.0, 15000.0)])
-            elif p_name == "blockswap_size":
-                args[param_key] = random.uniform(0.0, 20.0)
-            elif p_name == "gain_multiplier":
-                args[param_key] = random.uniform(0.8, 1.2)
-            else:
-                default_val = p.get("default", 0.0)
-                if default_val is None:
-                    args[param_key] = None
-                elif default_val == 0.0:
-                    args[param_key] = random.uniform(-1.0, 1.0)
-                else:
-                    args[param_key] = random.uniform(
-                        0.5 * default_val, 1.5 * default_val
-                    )
-
-        elif p_type == "str":
-            if p_name == "harmonics":
-                harmonic_vals = [0.0] + [
-                    float(random.randint(-60, -6)) for _ in range(random.randint(1, 5))
-                ]
-                args[param_key] = harmonic_vals
-            elif p_name == "high_band":
-                args[param_key] = random.choice([None, random.randint(10, 500)])
-            elif p_name == "target_sr":
-                args[param_key] = random.choice([None, 44100, 48000, 22050])
-            else:
-                args[param_key] = p.get("default", "")
-
-        elif p_type == "envelope":
-            # Randomized parameter window shape and value tuple
-            shape = random.choice(
-                [
-                    "sine",
-                    "parabolic",
-                    "linear_rise",
-                    "linear_fall",
-                    "random",
-                    "flat",
-                    "exponential_decay",
-                    "exponential_rise",
-                    "sigmoid",
-                    "logarithmic",
-                    "triangle",
-                    "bounce",
-                ]
-            )
-            if p_name == "width":
-                val = random.uniform(0.0, 2.0)
-            elif p_name == "shift":
-                val = random.uniform(-12.0, 12.0)
-            elif p_name == "omega":
-                val = random.uniform(0.0, 1.0)
-            elif p_name == "morph":
-                val = random.uniform(0.0, 1.0)
-            elif p_name == "gain":
-                val = random.uniform(-18.0, 6.0)
-            elif p_name == "cutoff":
-                val = random.uniform(200.0, 4000.0)
-            elif p_name == "resonance":
-                val = random.uniform(0.0, 0.95)
-            else:
-                val = float(p.get("default", 0.5))
-            args[param_key] = (shape, val)
-
+        param_key = p.get("param_map", p["name"])
+        randomizer = _PARAM_RANDOMIZERS.get(p["type"])
+        if randomizer is not None:
+            args[param_key] = randomizer(p)
     return args
 
 
@@ -256,14 +258,10 @@ def stitch_files(file_paths, output_path):
     max_ch = 0
     for path in file_paths:
         info = sf.info(path)
-        if info.samplerate > max_sr:
-            max_sr = info.samplerate
-        if info.channels > max_ch:
-            max_ch = info.channels
+        max_sr = max(max_sr, info.samplerate)
+        max_ch = max(max_ch, info.channels)
 
-    import os
-
-    ext = os.path.splitext(output_path)[1].lower()
+    ext = Path(output_path).suffix.lower()
     if ext == ".flac" and max_sr > 65535:
         max_sr = 65535
 
@@ -291,6 +289,247 @@ def stitch_files(file_paths, output_path):
     dsp.write_audio(output_path, final_data, max_sr)
 
 
+def _format_params_for_log(params: dict[str, Any]) -> dict[str, str]:
+    """Format randomized parameter values for readable CLI output."""
+    formatted: dict[str, str] = {}
+    for key, value in params.items():
+        if isinstance(value, tuple):
+            formatted[key] = f"{value[0]}:{value[1]:.3f}"
+        elif isinstance(value, float):
+            formatted[key] = f"{value:.3f}"
+        else:
+            formatted[key] = str(value)
+    return formatted
+
+
+def _parse_length_param(
+    length_ms: Any, min_chunk_ms: float, actual_percent: bool
+) -> Any:
+    """Resolve and log the fracture length parameter."""
+    if length_ms == "random":
+        length_val = random.uniform(min_chunk_ms, max(min_chunk_ms * 2.0, 1500.0))
+        shape = random.choice(
+            ["sine", "parabolic", "linear_rise", "linear_fall", "flat"]
+        )
+        echo(f"Fracturing file by length: {shape}:{length_val:.1f}ms")
+        return (shape, length_val)
+
+    if isinstance(length_ms, str) and ":" in length_ms:
+        parts = length_ms.split(":")
+        length_param: Any = (parts[0], float(parts[1]))
+    else:
+        try:
+            length_param = float(length_ms)
+        except ValueError:
+            length_param = length_ms
+    echo(f"Fracturing file by length: {length_param} (percent: {actual_percent})")
+    return length_param
+
+
+def _resolve_fracture_settings(
+    input_path: str,
+    split_by: str,
+    length_ms: Any,
+    percent: Any,
+    threshold_db: Any,
+) -> tuple[str, Any, bool, float]:
+    """Determine fracture mode, length, percent flag, and threshold dB."""
+    input_file_duration = sf.info(input_path).duration
+    min_chunk_ms = max(300.0, (input_file_duration * 1000.0) / 30)
+
+    actual_split_by = (
+        random.choice(["length", "threshold", "vad"])
+        if split_by == "random"
+        else split_by
+    )
+    if percent == "random":
+        actual_percent = random.choice([True, False])
+    else:
+        actual_percent = percent == "true"
+
+    actual_threshold_db = (
+        random.uniform(-45.0, -30.0)
+        if threshold_db == "random"
+        else float(threshold_db)
+    )
+
+    if actual_split_by == "length":
+        length_param = _parse_length_param(length_ms, min_chunk_ms, actual_percent)
+    else:
+        length_param = 1000.0
+        mode_label = "silence" if actual_split_by == "threshold" else "VAD"
+        echo(f"Fracturing file by {mode_label} threshold: {actual_threshold_db:.1f}dB")
+
+    return actual_split_by, length_param, actual_percent, actual_threshold_db
+
+
+def _reorder_chunks(processed_chunks: list[str], stitch_mode: str) -> list[str]:
+    """Reorder fractured chunks according to the selected stitch mode."""
+    if stitch_mode == "arbitrary":
+        echo("\nStitching chunks back together in arbitrary (shuffled) order...")
+        random.shuffle(processed_chunks)
+        return processed_chunks
+    if stitch_mode == "reverse":
+        echo("\nStitching chunks back together in reverse order...")
+        processed_chunks.reverse()
+        return processed_chunks
+    if stitch_mode in ("outside-in", "inside-out"):
+        echo(f"\nStitching chunks back together {stitch_mode}...")
+        n = len(processed_chunks)
+        reordered: list[str] = []
+        for i in range((n + 1) // 2):
+            reordered.append(processed_chunks[i])
+            if i != n - 1 - i:
+                reordered.append(processed_chunks[n - 1 - i])
+        return reordered[::-1] if stitch_mode == "inside-out" else reordered
+    echo("\nStitching chunks back together in original sequence...")
+    return processed_chunks
+
+
+def _apply_random_step(
+    current_input: str,
+    step_output: str,
+    eligible: dict[str, Any],
+    eligible_keys: list[str],
+    step_index: int,
+    total_steps: int,
+    is_chunk: bool,
+) -> str:
+    """Apply one randomly selected DSP algorithm to an audio file."""
+    algo_key = random.choice(eligible_keys)
+    algo_info = eligible[algo_key]
+    title = algo_info["title"]
+    func = algo_info["func"]
+    if isinstance(func, str):
+        func = getattr(dsp, func)
+
+    params = randomize_params(algo_key, algo_info.get("params", []))
+    formatted_params = _format_params_for_log(params)
+    indent = "    " if is_chunk else "  "
+    if is_chunk:
+        echo(f"  (Step {step_index + 1}/{total_steps}) {title}: {formatted_params}")
+    else:
+        echo(f"\n[Step {step_index + 1}/{total_steps}] Applying: {title} ({algo_key})")
+        echo(f"  Parameters: {formatted_params}")
+
+    func_args = {"in_path": current_input, "out_path": step_output, **params}
+    if _ensure_finite_audio(current_input):
+        echo(f"{indent}Sanitized non-finite samples in input before processing.")
+    try:
+        func(**func_args)
+        if _ensure_finite_audio(step_output):
+            echo(f"{indent}Sanitized non-finite samples in output after processing.")
+        return step_output
+    except (ValueError, RuntimeError, OSError) as e:
+        echo(f"{indent}[Skipped] {algo_key} failed: {e}", err=True)
+        return current_input
+
+
+def _run_fracture_pipeline(
+    input_path: str,
+    output_path: str,
+    min_fx: int,
+    max_fx: int,
+    stitch_mode: str,
+    split_by: str,
+    length_ms: Any,
+    percent: Any,
+    threshold_db: Any,
+    start_time: Any,
+    duration: Any,
+    eligible: dict[str, Any],
+    eligible_keys: list[str],
+    temp_dirs_to_clean: list[str],
+) -> None:
+    """Fracture input into chunks, apply random DSP per chunk, and stitch back."""
+    temp_dir = tempfile.mkdtemp()
+    temp_dirs_to_clean.append(temp_dir)
+    actual_split_by, length_param, actual_percent, actual_threshold_db = (
+        _resolve_fracture_settings(
+            input_path, split_by, length_ms, percent, threshold_db
+        )
+    )
+
+    temp_dir_path = Path(temp_dir)
+    dsp.fracture(
+        input_path,
+        str(temp_dir_path / "chunk.wav"),
+        split_by=actual_split_by,
+        length_ms=length_param,
+        percent=actual_percent,
+        threshold_db=actual_threshold_db,
+        start_time=start_time,
+        duration=duration,
+    )
+
+    chunks = sorted(
+        str(chunk_file)
+        for chunk_file in temp_dir_path.iterdir()
+        if chunk_file.name.startswith("chunk") and chunk_file.suffix == ".wav"
+    )
+    if not chunks:
+        raise RuntimeError("No audio chunks were generated by fracture.")
+    echo(f"Generated {len(chunks)} audio chunks.")
+
+    processed_chunks: list[str] = []
+    for idx, chunk in enumerate(chunks):
+        num_steps = random.randint(min_fx, max_fx)
+        if num_steps == 0:
+            echo(
+                f"\n[Chunk {idx + 1}/{len(chunks)}] Keeping original chunk (0 functions)"
+            )
+            processed_chunks.append(chunk)
+            continue
+        echo(
+            f"\n[Chunk {idx + 1}/{len(chunks)}] Applying {num_steps} random functions:"
+        )
+        current_input = chunk
+        for step in range(num_steps):
+            fd, step_output = tempfile.mkstemp(suffix=".wav", dir=temp_dir)
+            os.close(fd)
+            current_input = _apply_random_step(
+                current_input,
+                step_output,
+                eligible,
+                eligible_keys,
+                step,
+                num_steps,
+                True,
+            )
+        processed_chunks.append(current_input)
+
+    ordered_chunks = _reorder_chunks(processed_chunks, stitch_mode)
+    stitch_files(ordered_chunks, output_path)
+    echo(f"\nSuccess! Final processed file written to {output_path}")
+
+
+def _run_sequential_pipeline(
+    input_path: str,
+    output_path: str,
+    steps: int | None,
+    min_fx: int,
+    max_fx: int,
+    eligible: dict[str, Any],
+    eligible_keys: list[str],
+) -> None:
+    """Apply a sequential chain of random DSP algorithms to the whole file."""
+    total_steps = random.randint(min_fx, max_fx) if steps is None else steps
+    echo(f"Steps:  {total_steps}")
+    current_input = input_path
+
+    for idx in range(total_steps):
+        if idx == total_steps - 1:
+            step_output = output_path
+        else:
+            fd, step_output = tempfile.mkstemp(suffix=".wav")
+            os.close(fd)
+        current_input = _apply_random_step(
+            current_input, step_output, eligible, eligible_keys, idx, total_steps, False
+        )
+
+    echo(f"\nSuccess! Final processed file written to {output_path}")
+
+
 def main(
     input_path,
     output_path,
@@ -313,7 +552,6 @@ def main(
     Selects algorithms randomly, randomizes parameters (including envelopes),
     and chains them sequentially.
     """
-
     if steps is not None:
         min_fx = steps
         max_fx = steps
@@ -329,276 +567,52 @@ def main(
     echo(f"Output: {output_path}")
     if seed is not None:
         echo(f"Seed:   {seed}")
-    if enable_fracture:
-        echo(f"Mode:   Fracturing Enabled (Stitch: {stitch_mode})")
-    else:
-        echo("Mode:   Standard Sequential Pipeline")
+    mode_desc = (
+        f"Fracturing Enabled (Stitch: {stitch_mode})"
+        if enable_fracture
+        else "Standard Sequential Pipeline"
+    )
+    echo(f"Mode:   {mode_desc}")
 
     eligible = get_eligible_algorithms(allowed_categories)
     eligible_keys = list(eligible.keys())
-
-    # Track overall garbage cleanup
-    temp_dirs_to_clean = []
+    temp_dirs_to_clean: list[str] = []
 
     try:
         if enable_fracture:
-            # 1. Create temp directory to hold fractured chunks
-            temp_dir = tempfile.mkdtemp()
-            temp_dirs_to_clean.append(temp_dir)
-
-            # Get input file duration to scale fracture sizes safely
-            input_file_duration = sf.info(input_path).duration
-            max_chunks = 30
-            min_chunk_ms = max(300.0, (input_file_duration * 1000.0) / max_chunks)
-
-            # Determine split_by
-            actual_split_by = split_by
-            if actual_split_by == "random":
-                actual_split_by = random.choice(["length", "threshold", "vad"])
-
-            # Determine percent
-            actual_percent = percent
-            if actual_percent == "random":
-                actual_percent = random.choice([True, False])
-            elif actual_percent == "true":
-                actual_percent = True
-            else:
-                actual_percent = False
-
-            # Determine threshold_db
-            if threshold_db == "random":
-                actual_threshold_db = random.uniform(-45.0, -30.0)
-            else:
-                actual_threshold_db = float(threshold_db)
-
-            # Determine length_ms / envelope
-            if actual_split_by == "length":
-                if length_ms == "random":
-                    length_val = random.uniform(
-                        min_chunk_ms, max(min_chunk_ms * 2.0, 1500.0)
-                    )
-                    shape = random.choice(
-                        ["sine", "parabolic", "linear_rise", "linear_fall", "flat"]
-                    )
-                    length_param = (shape, length_val)
-                    echo(f"Fracturing file by length: {shape}:{length_val:.1f}ms")
-                else:
-                    if isinstance(length_ms, str) and ":" in length_ms:
-                        parts = length_ms.split(":")
-                        shape = parts[0]
-                        val = float(parts[1])
-                        length_param = (shape, val)
-                    else:
-                        try:
-                            val = float(length_ms)
-                            length_param = val
-                        except ValueError:
-                            length_param = length_ms
-                    echo(
-                        f"Fracturing file by length: {length_param} (percent: {actual_percent})"
-                    )
-            else:
-                length_param = 1000.0
-                if actual_split_by == "threshold":
-                    echo(
-                        f"Fracturing file by silence threshold: {actual_threshold_db:.1f}dB"
-                    )
-                else:
-                    echo(
-                        f"Fracturing file by VAD threshold: {actual_threshold_db:.1f}dB"
-                    )
-
-            # Perform fracture
-            dsp.fracture(
+            _run_fracture_pipeline(
                 input_path,
-                os.path.join(temp_dir, "chunk.wav"),
-                split_by=actual_split_by,
-                length_ms=length_param,
-                percent=actual_percent,
-                threshold_db=actual_threshold_db,
-                start_time=start_time,
-                duration=duration,
+                output_path,
+                min_fx,
+                max_fx,
+                stitch_mode,
+                split_by,
+                length_ms,
+                percent,
+                threshold_db,
+                start_time,
+                duration,
+                eligible,
+                eligible_keys,
+                temp_dirs_to_clean,
             )
-
-            # List chunk files
-            chunks = sorted(
-                [
-                    os.path.join(temp_dir, f)
-                    for f in os.listdir(temp_dir)
-                    if f.startswith("chunk") and f.endswith(".wav")
-                ]
-            )
-
-            if not chunks:
-                raise RuntimeError("No audio chunks were generated by fracture.")
-
-            echo(f"Generated {len(chunks)} audio chunks.")
-
-            processed_chunks = []
-
-            # 2. Process each chunk separately with randomized number of functions
-            for i, chunk in enumerate(chunks):
-                num_steps = random.randint(min_fx, max_fx)
-
-                if num_steps == 0:
-                    echo(
-                        f"\n[Chunk {i + 1}/{len(chunks)}] Keeping original chunk (0 functions)"
-                    )
-                    processed_chunks.append(chunk)
-                    continue
-
-                echo(
-                    f"\n[Chunk {i + 1}/{len(chunks)}] Applying {num_steps} random functions:"
-                )
-
-                current_input = chunk
-                chunk_temp_files = []
-
-                for step in range(num_steps):
-                    algo_key = random.choice(eligible_keys)
-                    algo_info = eligible[algo_key]
-                    title = algo_info["title"]
-                    func = algo_info["func"]
-                    if isinstance(func, str):
-                        func = getattr(dsp, func)
-
-                    fd, path_str = tempfile.mkstemp(suffix=".wav", dir=temp_dir)
-                    os.close(fd)
-                    step_output = path_str
-                    chunk_temp_files.append(step_output)
-
-                    params = randomize_params(algo_key, algo_info.get("params", []))
-
-                    # Format log
-                    formatted_params = {}
-                    for k, v in params.items():
-                        if isinstance(v, tuple):
-                            formatted_params[k] = f"{v[0]}:{v[1]:.3f}"
-                        elif isinstance(v, float):
-                            formatted_params[k] = f"{v:.3f}"
-                        else:
-                            formatted_params[k] = str(v)
-                    echo(f"  (Step {step + 1}/{num_steps}) {title}: {formatted_params}")
-
-                    func_args = {"in_path": current_input, "out_path": step_output}
-                    func_args.update(params)
-                    if _ensure_finite_audio(current_input):
-                        echo(
-                            "    Sanitized non-finite samples in input chunk before processing."
-                        )
-                    try:
-                        func(**func_args)
-                        if _ensure_finite_audio(step_output):
-                            echo(
-                                "    Sanitized non-finite samples in output chunk after processing."
-                            )
-
-                        current_input = step_output
-                    except Exception as e:
-                        echo(f"    [Skipped] {algo_key} failed: {e}", err=True)
-
-                processed_chunks.append(current_input)
-
-            # 3. Stitch back together
-            if stitch_mode == "arbitrary":
-                echo(
-                    "\nStitching chunks back together in arbitrary (shuffled) order..."
-                )
-                random.shuffle(processed_chunks)
-            elif stitch_mode == "reverse":
-                echo("\nStitching chunks back together in reverse order...")
-                processed_chunks.reverse()
-            elif stitch_mode == "outside-in":
-                echo("\nStitching chunks back together outside-in...")
-                n = len(processed_chunks)
-                new_chunks = []
-                for i in range((n + 1) // 2):
-                    new_chunks.append(processed_chunks[i])
-                    if i != n - 1 - i:
-                        new_chunks.append(processed_chunks[n - 1 - i])
-                processed_chunks = new_chunks
-            elif stitch_mode == "inside-out":
-                echo("\nStitching chunks back together inside-out...")
-                n = len(processed_chunks)
-                new_chunks = []
-                for i in range((n + 1) // 2):
-                    new_chunks.append(processed_chunks[i])
-                    if i != n - 1 - i:
-                        new_chunks.append(processed_chunks[n - 1 - i])
-                processed_chunks = new_chunks[::-1]
-            else:
-                echo("\nStitching chunks back together in original sequence...")
-
-            stitch_files(processed_chunks, output_path)
-            echo(f"\nSuccess! Final processed file written to {output_path}")
-
         else:
-            # Standard sequential pipeline on the whole file
-            if steps is None:
-                steps = random.randint(min_fx, max_fx)
-            echo(f"Steps:  {steps}")
-
-            current_input = input_path
-            temp_files = []
-
-            for idx in range(steps):
-                algo_key = random.choice(eligible_keys)
-                algo_info = eligible[algo_key]
-                title = algo_info["title"]
-                func = algo_info["func"]
-                if isinstance(func, str):
-                    func = getattr(dsp, func)
-
-                if idx == steps - 1:
-                    step_output = output_path
-                else:
-                    fd, path_str = tempfile.mkstemp(suffix=".wav")
-                    os.close(fd)
-                    step_output = path_str
-                    temp_files.append(step_output)
-
-                params = randomize_params(algo_key, algo_info.get("params", []))
-
-                echo(f"\n[Step {idx + 1}/{steps}] Applying: {title} ({algo_key})")
-                formatted_params = {}
-                for k, v in params.items():
-                    if isinstance(v, tuple):
-                        formatted_params[k] = f"{v[0]}:{v[1]:.3f}"
-                    elif isinstance(v, float):
-                        formatted_params[k] = f"{v:.3f}"
-                    else:
-                        formatted_params[k] = str(v)
-                echo(f"  Parameters: {formatted_params}")
-
-                func_args = {"in_path": current_input, "out_path": step_output}
-                func_args.update(params)
-                if _ensure_finite_audio(current_input):
-                    echo("  Sanitized non-finite samples in input before processing.")
-                try:
-                    func(**func_args)
-                    if _ensure_finite_audio(step_output):
-                        echo(
-                            "  Sanitized non-finite samples in output after processing."
-                        )
-
-                    current_input = step_output
-                except Exception as e:
-                    echo(f"  [Skipped] {algo_key} failed: {e}", err=True)
-
-            echo(f"\nSuccess! Final processed file written to {output_path}")
-
-    except Exception as e:
+            _run_sequential_pipeline(
+                input_path,
+                output_path,
+                steps,
+                min_fx,
+                max_fx,
+                eligible,
+                eligible_keys,
+            )
+    except (ValueError, RuntimeError, OSError) as e:
         import traceback
 
         traceback.print_exc()
         echo(f"\nError during AutoFudge processing: {e}", err=True)
         sys.exit(1)
-
     finally:
-        # Clean up temporary directories and files
-        for d in temp_dirs_to_clean:
-            if os.path.exists(d):
-                try:
-                    shutil.rmtree(d)
-                except Exception:
-                    pass
+        for temp_dir in temp_dirs_to_clean:
+            if Path(temp_dir).exists():
+                shutil.rmtree(temp_dir, ignore_errors=True)

@@ -1,4 +1,7 @@
+from contextlib import suppress
+
 import pytest
+from textual.css.query import NoMatches
 
 from audiofudge.tui import AudioFudgeTUI, FileField
 from audiofudge.tui_pages import ALGORITHMS
@@ -34,14 +37,12 @@ async def test_tui_smoke(algo_key, mocker, tmp_path):
         dummy_in.touch()
 
         # Fill in the global input and output fields
-        try:
+        with suppress(NoMatches):
             in_field = app.query_one("#f-input_path", FileField)
             in_field.value = str(dummy_in)
 
             out_field = app.query_one("#f-output_path", FileField)
             out_field.value = str(tmp_path / f"out_{algo_key}.wav")
-        except Exception:
-            pass  # Some algorithms might not have global inputs (though most do)
 
         # Handle algorithm-specific dummy inputs for FileFields that are not the global in/out
         for file_field in app.query(FileField):

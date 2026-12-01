@@ -1,5 +1,7 @@
 """DSP module for Io."""
 
+from pathlib import Path
+
 import numpy as np
 import soundfile as sf
 
@@ -19,10 +21,9 @@ def write_audio(path, data, sr, subtype=None):
     """
     Writes float32 audio data to path with specified sample rate.
     """
-    import os
-
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    ext = os.path.splitext(path)[1].lower()
+    target = Path(path)
+    target.resolve().parent.mkdir(parents=True, exist_ok=True)
+    ext = target.suffix.lower()
 
     if ext in (".aiff", ".aif"):
         sf.write(path, data, sr, subtype=subtype or "FLOAT", format="AIFF")

@@ -41,15 +41,14 @@ def mono2stereo(
 
     if len(data.shape) > 1 and data.shape[1] > 1:
         data = data[:, 0]
-    
+
     if len(data.shape) == 1:
         data = data.reshape(-1, 1)
 
     window_size = int(window_size)
     hop_size = int(hop_size)
 
-    if len(data) < window_size:
-        window_size = len(data)
+    window_size = min(window_size, len(data))
 
     noverlap = window_size - hop_size
     if noverlap >= window_size:
@@ -59,49 +58,43 @@ def mono2stereo(
 
     gain = 10 ** (gain_db / 20.0)
 
-    f, t, Zxx = signal.stft(
-        data[:, 0], fs=sr, nperseg=window_size, noverlap=noverlap
-    )
-    
-    n_freqs = Zxx.shape[0]
+    f, t, Zxx = signal.stft(data[:, 0], fs=sr, nperseg=window_size, noverlap=noverlap)
+
+    Zxx.shape[0]
     n_frames = Zxx.shape[1]
-    
+
     hiFreqRef = 16000.0
     freqs = f
     depth_factor = lo_depth_db + (hi_depth_db - lo_depth_db) * (freqs / hiFreqRef)
-    
+
     freq_phase = (freqs / bandwidth_hz) % 1.0
-    
+
     if phase_mod:
         phase_offset = (t * phase_mod_freq) % 1.0
     else:
         phase_offset = np.zeros(n_frames)
-        
+
     total_phase = freq_phase[:, np.newaxis] + phase_offset[np.newaxis, :]
-    
+
     val = np.sin(np.pi * total_phase)
     val = (val * val - 0.5) * depth_factor[:, np.newaxis]
-    
+
     depth = 10 ** (val / 20.0)
-    
+
     Mag = np.abs(Zxx)
     Phase = np.angle(Zxx)
-    
+
     depth[0, :] = 1.0
-    
+
     Mag_L = Mag * gain * depth
     Mag_R = Mag * gain / depth
-    
+
     Zxx_L = Mag_L * np.exp(1j * Phase)
     Zxx_R = Mag_R * np.exp(1j * Phase)
-    
-    _, output_L = signal.istft(
-        Zxx_L, fs=sr, nperseg=window_size, noverlap=noverlap
-    )
-    _, output_R = signal.istft(
-        Zxx_R, fs=sr, nperseg=window_size, noverlap=noverlap
-    )
-    
+
+    _, output_L = signal.istft(Zxx_L, fs=sr, nperseg=window_size, noverlap=noverlap)
+    _, output_R = signal.istft(Zxx_R, fs=sr, nperseg=window_size, noverlap=noverlap)
+
     out_len = min(len(output_L), len(output_R), len(data))
     stereo_data = np.column_stack([output_L[:out_len], output_R[:out_len]])
 

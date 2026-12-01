@@ -12,6 +12,7 @@ A modern, cross-platform Python CLI and TUI implementing classic and modern digi
 - Jezar at Dreampoint's **Freeverb** algorithm (Schroeder/Moorer reverb model).
 - **Granular Synthesis** for time, pitch, and texture manipulation via micro-grains.
 - FScape's spectral manipulation tools (zoom, contrast, spectralconvolve, spectralenvelope)
+- **Sample Prep & Batch Utilities**: hybrid musical sample extraction (`extract`), acoustic/musical analysis (`analyze` for key, BPM, levels, and dual-mono), WAV ID3v2.4/`smpl` loop tagging (`tag`), and parallel directory batch processing (`batch` with predefined chains or random per-candidate effects).
 
 It also includes **AutoFudge**, a random DSP wrapper script that chains multiple random DSP effects with dynamically generated envelopes.
 
@@ -21,19 +22,20 @@ This tool operates completely in the command-line, and runs on any modern OS sup
 
 ## Installation
 
-1. Create and activate a Python virtual environment:
+This project uses [uv](https://docs.astral.sh/uv/) for dependency and virtual environment management.
+
+1. Install runtime dependencies and the package into `.venv`:
    ```bash
-   python3 -m venv venv
-   source venv/bin/activate
+   uv sync --no-dev
    ```
-2. Install the package in editable mode:
+2. For development (includes `pytest`, `ruff`, and `mypy`):
    ```bash
-   pip install -e .
+   uv sync
    ```
-For development, install the optional libraries:
-```bash
-pip install -e ".[dev]"
-```
+3. Run the CLI/TUI via `uv run` (or activate `.venv`):
+   ```bash
+   uv run af
+   ```
 ---
 
 ## Terminal User Interface (TUI)

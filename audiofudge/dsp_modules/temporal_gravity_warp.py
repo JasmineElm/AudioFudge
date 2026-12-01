@@ -72,10 +72,6 @@ def _temporal_gravity_warp_core(
 
     # Normalize
     output = normalize_audio(output)
-    print(
-        f"Output range: {np.min(output):.3f} to {np.max(output):.3f}, Wet mix: {wet_mix}, Gravity factor: {gravity_factor}, "
-        f"RMS frames: {rms_frames}, RMS range: {np.min(rms):.3f} to {np.max(rms):.3f}, Speed range: {np.min(speed):.3f} to {np.max(speed):.3f}"
-    )
 
     return output
 

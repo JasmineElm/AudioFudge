@@ -3,7 +3,7 @@
 from pathlib import Path
 
 import numpy as np
-import scipy.fft as fft
+from scipy import fft
 
 from .io import read_audio, write_audio
 from .mammut_utils import optimize_windowsize

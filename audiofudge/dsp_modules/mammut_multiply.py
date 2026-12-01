@@ -1,7 +1,7 @@
 """DSP module for Mammut Multiply."""
 
 import numpy as np
-import scipy.fft as fft
+from scipy import fft
 
 from .io import read_audio, write_audio
 from .mammut_utils import optimize_windowsize
@@ -14,7 +14,7 @@ def mammut_multiply(in_path, multiply_path, out_path, mode="convolve"):
     Supported modes: convolve, correlate, fun, a_b, phase_amp
     """
     data1, sr1 = read_audio(in_path)
-    data2, sr2 = read_audio(multiply_path)
+    data2, _sr2 = read_audio(multiply_path)
 
     num_samples1, num_channels1 = data1.shape
     num_samples2, num_channels2 = data2.shape

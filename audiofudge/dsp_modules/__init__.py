@@ -142,3 +142,6 @@ from .zoom import zoom
 from .contrast import contrast
 from .spectral_convolve import spectral_convolve
 from .spectral_envelope import spectral_envelope
+from .analyze import analyze_audio
+from .extract import extract_samples
+from .tagging import tag_wav_file, write_wav_metadata
